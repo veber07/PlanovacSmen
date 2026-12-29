@@ -1,0 +1,59 @@
+import os
+import sys
+import unittest
+
+sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
+
+from rules import (AfterNightRule, CompanionRule, ForbiddenRule,
+                   OneShiftPerDayRule, WeeklyCountRule)
+from search import create_teams, find_schedules
+from shift import KINDS, WEEKDAYS, create_shifts
+
+
+def count_schedules(doctors, shifts, rules):
+    """
+    Spočítá všechny přípustné rozpisy.
+    :return: počet rozpisů
+    """
+    return len(list(find_schedules(doctors, shifts, rules)))
+
+
+class TestSearch(unittest.TestCase):
+
+    def test_team_order_does_not_matter(self):
+        teams = create_teams(["David", "Adam", "Eva"], 2)
+        self.assertEqual(3, len(teams))
+        self.assertIn(["Adam", "David"], teams)
+        self.assertNotIn(["David", "Adam"], teams)
+
+    def test_vo1_has_four_schedules(self):
+        shifts = create_shifts(2, 1)
+        self.assertEqual(4, count_schedules(["Adam", "Barbora"], shifts, [OneShiftPerDayRule()]))
+
+    def test_rest_after_night(self):
+        doctors = ["Adam", "Barbora"]
+        rules = [OneShiftPerDayRule(), AfterNightRule(doctors, "denní")]
+        self.assertEqual(2, count_schedules(doctors, create_shifts(2, 1), rules))
+
+    def test_vt2_first_four_days(self):
+        doctors = ["Adam", "Barbora", "Cyril", "David", "Eva"]
+        rules = [ForbiddenRule("Adam", ["Po", "St"], KINDS),
+                 ForbiddenRule("Barbora", ["So", "Ne"], KINDS),
+                 ForbiddenRule("Cyril", WEEKDAYS, ["denní"]),
+                 WeeklyCountRule("David", 2, 14), WeeklyCountRule("Eva", 0, 3),
+                 OneShiftPerDayRule(), AfterNightRule(doctors, "denní")]
+        self.assertEqual(7612, count_schedules(doctors, create_shifts(4, 1), rules))
+
+    def test_companion(self):
+        rules = [CompanionRule("David", ["Adam"])]
+        shifts = create_shifts(1, 2)
+        for schedule in find_schedules(["Adam", "Barbora", "David"], shifts, rules):
+            self.assertNotIn(["Barbora", "David"], schedule)
+
+    def test_too_few_doctors_have_no_schedule(self):
+        rules = [OneShiftPerDayRule()]
+        self.assertEqual(0, count_schedules(["Adam", "Barbora", "Cyril"], create_shifts(1, 2), rules))
+
+
+if __name__ == "__main__":
+    unittest.main()

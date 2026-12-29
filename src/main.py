@@ -1,29 +1,34 @@
-from rules import ForbiddenRule, OneShiftPerDayRule, RestAfterNightRule, WeeklyCountRule
+from rules import (AfterNightRule, ApartRule, CompanionRule, ForbiddenRule,
+                   OneShiftPerDayRule, QualificationRule)
 from search import find_schedules
 from shift import KINDS, WEEKDAYS, create_shifts
 
-DOCTORS = ["Adam", "Barbora", "Cyril", "David", "Eva"]
+LIMIT = 10
+DOCTORS = ["Adam", "Barbora", "Cyril", "David", "Eva", "Filip", "Gabriela", "Hana"]
 RULES = [
-    ForbiddenRule("Adam", ["Po", "St"], KINDS),
-    ForbiddenRule("Barbora", ["So", "Ne"], KINDS),
-    ForbiddenRule("Cyril", WEEKDAYS, ["denní"]),
-    WeeklyCountRule("David", 2, 14),
-    WeeklyCountRule("Eva", 0, 3),
+    QualificationRule(["Adam", "Barbora", "Cyril", "Gabriela"]),
     OneShiftPerDayRule(),
-    RestAfterNightRule(),
+    CompanionRule("David", ["Adam", "Gabriela"]),
+    ApartRule("Barbora", "Cyril"),
+    ForbiddenRule("Eva", ["Út", "Čt"], KINDS),
+    ForbiddenRule("Filip", ["So", "Ne"], KINDS),
+    AfterNightRule(["Gabriela"], "noční"),
+    ForbiddenRule("Hana", WEEKDAYS, ["noční"]),
 ]
 
 
 def main():
-    """Spočítá rozpisy pro VT2 a první z nich vypíše."""
-    shifts = create_shifts(7)
+    """Najde a vypíše deset rozpisů pro VU3."""
+    shifts = create_shifts(7, 2)
     count = 0
     for schedule in find_schedules(DOCTORS, shifts, RULES):
         count += 1
-        if count == 1:
-            for i in range(len(shifts)):
-                print(f"{shifts[i]}: {schedule[i]}")
-    print(f"Celkem: {count}")
+        print(f"\nRozpis {count}")
+        for i in range(len(shifts)):
+            print(f"{shifts[i]}: {', '.join(schedule[i])}")
+        if count == LIMIT:
+            break
+    print(f"\nCelkem: {count}")
 
 
 if __name__ == "__main__":
