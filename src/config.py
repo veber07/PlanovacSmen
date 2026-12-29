@@ -22,18 +22,20 @@ class ConfigError(Exception):
 class Problem:
     """Celé zadání jedné nemocnice."""
 
-    def __init__(self, doctors, shifts, rules, limit):
+    def __init__(self, doctors, shifts, rules, limit, processes):
         """
         Uloží zadání.
         :param doctors: slovník, jméno lékaře a seznam jeho atestací
         :param shifts: seznam všech služeb
         :param rules: seznam pravidel
         :param limit: kolik rozpisů hledat, None znamená všechny
+        :param processes: počet výpočetních procesů
         """
         self.doctors = doctors
         self.shifts = shifts
         self.rules = rules
         self.limit = limit
+        self.processes = processes
 
 
 def check_known(values, known_values):
@@ -106,7 +108,9 @@ def load_problem(path):
         doctors = data["doctors"]
         shifts = create_shifts(data["days"], create_staffing(data["staffing"]))
         rules = [create_rule(item, doctors) for item in data["rules"]]
-        return Problem(doctors, shifts, rules, data["limit"])
+        if data["processes"] < 1:
+            raise ConfigError("Počet procesů musí být aspoň 1")
+        return Problem(doctors, shifts, rules, data["limit"], data["processes"])
     except FileNotFoundError:
         raise ConfigError(f"Soubor {path} neexistuje")
     except json.JSONDecodeError as error:

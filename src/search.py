@@ -30,21 +30,49 @@ def is_allowed(schedule, shifts, rules):
     return True
 
 
-def find_schedules(doctors, shifts, rules):
+def extend_schedule(schedule, problem):
     """
-    Najde všechny přípustné rozpisy.
-    :param doctors: seznam jmen lékařů
-    :param shifts: seznam všech služeb
-    :param rules: seznam pravidel
+    Obsadí další volnou službu všemi povolenými způsoby.
+    :param schedule: seznam skupin lékařů na už obsazených službách
+    :param problem: zadání
+    :return: seznam o jednu službu delších rozpisů
+    """
+    longer_schedules = []
+    for team in create_teams(problem.doctors, problem.shifts[len(schedule)].size):
+        longer_schedule = schedule + [team]
+        if is_allowed(longer_schedule, problem.shifts, problem.rules):
+            longer_schedules.append(longer_schedule)
+    return longer_schedules
+
+
+def split_work(problem, wanted_tasks):
+    """
+    Rozdělí hledání na úlohy, každá úloha je jiný začátek rozpisu.
+    :param problem: zadání
+    :param wanted_tasks: kolik úloh má aspoň vzniknout, u malého zadání jich je míň
+    :return: seznam začátků rozpisu
+    """
+    tasks = [[]]
+    for shift in problem.shifts:
+        if len(tasks) < wanted_tasks:
+            longer_tasks = []
+            for schedule in tasks:
+                longer_tasks += extend_schedule(schedule, problem)
+            tasks = longer_tasks
+    return tasks
+
+
+def find_schedules(problem, start):
+    """
+    Najde všechny přípustné rozpisy, které mají zadaný začátek.
+    :param problem: zadání
+    :param start: začátek rozpisu, prázdný seznam znamená hledat vše
     :return: generátor hotových rozpisů
     """
-    stack = [[]]
+    stack = [start]
     while len(stack) > 0:
         schedule = stack.pop()
-        if len(schedule) == len(shifts):
+        if len(schedule) == len(problem.shifts):
             yield schedule
         else:
-            for team in create_teams(doctors, shifts[len(schedule)].size):
-                longer_schedule = schedule + [team]
-                if is_allowed(longer_schedule, shifts, rules):
-                    stack.append(longer_schedule)
+            stack += extend_schedule(schedule, problem)

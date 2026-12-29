@@ -1,6 +1,7 @@
 {
   "days": 7,
   "limit": 10,
+  "processes": 4,
   "doctors": {
     "Adam": ["chirurgie"],
     "Barbora": ["chirurgie"],

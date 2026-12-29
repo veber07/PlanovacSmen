@@ -14,7 +14,7 @@ class TestConfig(unittest.TestCase):
 
     def test_vo1_from_file(self):
         problem = load_problem(os.path.join(FOLDER, "..", "config", "vo1.json"))
-        schedules = list(find_schedules(problem.doctors, problem.shifts, problem.rules))
+        schedules = list(find_schedules(problem, []))
         self.assertEqual(4, len(schedules))
 
     def test_later_staffing_wins(self):

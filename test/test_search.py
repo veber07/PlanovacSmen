@@ -4,9 +4,10 @@ import unittest
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
 
+from config import Problem
 from rules import (AfterNightRule, CompanionRule, ForbiddenRule,
                    OneShiftPerDayRule, WeeklyCountRule)
-from search import create_teams, find_schedules
+from search import create_teams, find_schedules, split_work
 from shift import KINDS, WEEKDAYS, create_shifts
 
 
@@ -23,7 +24,7 @@ def count_schedules(doctors, shifts, rules):
     Spočítá všechny přípustné rozpisy.
     :return: počet rozpisů
     """
-    return len(list(find_schedules(doctors, shifts, rules)))
+    return len(list(find_schedules(Problem(doctors, shifts, rules, None, 1), [])))
 
 
 class TestSearch(unittest.TestCase):
@@ -55,12 +56,23 @@ class TestSearch(unittest.TestCase):
     def test_companion(self):
         rules = [CompanionRule("David", ["Adam"])]
         shifts = create_shifts(1, same_staffing(2))
-        for schedule in find_schedules(["Adam", "Barbora", "David"], shifts, rules):
+        problem = Problem(["Adam", "Barbora", "David"], shifts, rules, None, 1)
+        for schedule in find_schedules(problem, []):
             self.assertNotIn(["Barbora", "David"], schedule)
 
     def test_too_few_doctors_have_no_schedule(self):
         rules = [OneShiftPerDayRule()]
         self.assertEqual(0, count_schedules(["Adam", "Barbora", "Cyril"], create_shifts(1, same_staffing(2)), rules))
+
+    def test_split_work_loses_and_repeats_nothing(self):
+        shifts = create_shifts(3, same_staffing(1))
+        problem = Problem(["Adam", "Barbora", "Cyril"], shifts, [OneShiftPerDayRule()], None, 1)
+        together = [str(schedule) for schedule in find_schedules(problem, [])]
+        divided = []
+        for start in split_work(problem, 10):
+            divided += [str(schedule) for schedule in find_schedules(problem, start)]
+        self.assertEqual(216, len(together))
+        self.assertEqual(sorted(together), sorted(divided))
 
 
 if __name__ == "__main__":

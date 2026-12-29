@@ -1,6 +1,7 @@
 {
   "days": 2,
   "limit": null,
+  "processes": 4,
   "doctors": {
     "Adam": [],
     "Barbora": []
