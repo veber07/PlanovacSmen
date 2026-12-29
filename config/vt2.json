@@ -1,0 +1,24 @@
+{
+  "days": 7,
+  "limit": null,
+  "doctors": {
+    "Adam": [],
+    "Barbora": [],
+    "Cyril": [],
+    "David": [],
+    "Eva": []
+  },
+  "staffing": [
+    {"kind": "denní", "size": 1},
+    {"kind": "noční", "size": 1}
+  ],
+  "rules": [
+    {"rule": "forbidden", "doctor": "Adam", "weekdays": ["Po", "St"]},
+    {"rule": "forbidden", "doctor": "Barbora", "weekdays": ["So", "Ne"]},
+    {"rule": "forbidden", "doctor": "Cyril", "kinds": ["denní"]},
+    {"rule": "weekly_count", "doctor": "David", "minimum": 2, "maximum": 14},
+    {"rule": "weekly_count", "doctor": "Eva", "minimum": 0, "maximum": 3},
+    {"rule": "one_shift_per_day"},
+    {"rule": "after_night", "doctors": ["Adam", "Barbora", "Cyril", "David", "Eva"], "forbidden_kind": "denní"}
+  ]
+}

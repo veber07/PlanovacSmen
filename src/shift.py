@@ -1,5 +1,5 @@
-WEEKDAYS = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"]
-KINDS = ["denní", "noční"]
+WEEKDAYS = ("Po", "Út", "St", "Čt", "Pá", "So", "Ne")
+KINDS = ("denní", "noční")
 
 
 class Shift:
@@ -22,15 +22,16 @@ class Shift:
         return f"{self.weekday} {self.kind}"
 
 
-def create_shifts(number_of_days, size):
+def create_shifts(number_of_days, staffing):
     """
     Vytvoří všechny služby v pořadí, jak jdou po sobě.
     :param number_of_days: počet plánovaných dní
-    :param size: kolik lékařů má být na každé službě
+    :param staffing: slovník, který pro každý druh služby a den v týdnu říká počet lékařů
     :return: seznam služeb
     """
     shifts = []
     for day in range(number_of_days):
         for kind in KINDS:
-            shifts.append(Shift(day, kind, size))
+            weekday = WEEKDAYS[day % 7]
+            shifts.append(Shift(day, kind, staffing[kind][weekday]))
     return shifts

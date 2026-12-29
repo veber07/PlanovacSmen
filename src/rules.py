@@ -1,3 +1,6 @@
+from shift import KINDS, WEEKDAYS
+
+
 def have_common_doctor(first_team, second_team):
     """
     Zjistí, zda je některý lékař v obou skupinách.
@@ -27,7 +30,7 @@ class RuleInterface:
 class ForbiddenRule(RuleInterface):
     """Lékař nesmí sloužit v některé dny na některých druzích služeb."""
 
-    def __init__(self, doctor, weekdays, kinds):
+    def __init__(self, doctor, weekdays=WEEKDAYS, kinds=KINDS):
         self.doctor = doctor
         self.weekdays = weekdays
         self.kinds = kinds

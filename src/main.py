@@ -1,32 +1,36 @@
-from rules import (AfterNightRule, ApartRule, CompanionRule, ForbiddenRule,
-                   OneShiftPerDayRule, QualificationRule)
-from search import find_schedules
-from shift import KINDS, WEEKDAYS, create_shifts
+import os
 
-LIMIT = 10
-DOCTORS = ["Adam", "Barbora", "Cyril", "David", "Eva", "Filip", "Gabriela", "Hana"]
-RULES = [
-    QualificationRule(["Adam", "Barbora", "Cyril", "Gabriela"]),
-    OneShiftPerDayRule(),
-    CompanionRule("David", ["Adam", "Gabriela"]),
-    ApartRule("Barbora", "Cyril"),
-    ForbiddenRule("Eva", ["Út", "Čt"], KINDS),
-    ForbiddenRule("Filip", ["So", "Ne"], KINDS),
-    AfterNightRule(["Gabriela"], "noční"),
-    ForbiddenRule("Hana", WEEKDAYS, ["noční"]),
-]
+from config import ConfigError, load_problem
+from search import find_schedules
+
+CONFIG_FOLDER = os.path.join(os.path.dirname(__file__), "..", "config")
+SHOWN_SCHEDULES = 10
+
+
+def ask_for_problem():
+    """
+    Ptá se na název souboru, dokud se zadání nepodaří načíst.
+    :return: objekt Problem
+    """
+    while True:
+        name = input("Název zadání (například vo1): ")
+        try:
+            return load_problem(os.path.join(CONFIG_FOLDER, name + ".json"))
+        except ConfigError as error:
+            print(f"Chyba: {error}")
 
 
 def main():
-    """Najde a vypíše deset rozpisů pro VU3."""
-    shifts = create_shifts(7, 2)
+    """Načte zadání, najde rozpisy a vypíše je."""
+    problem = ask_for_problem()
     count = 0
-    for schedule in find_schedules(DOCTORS, shifts, RULES):
+    for schedule in find_schedules(problem.doctors, problem.shifts, problem.rules):
         count += 1
-        print(f"\nRozpis {count}")
-        for i in range(len(shifts)):
-            print(f"{shifts[i]}: {', '.join(schedule[i])}")
-        if count == LIMIT:
+        if count <= SHOWN_SCHEDULES:
+            print(f"\nRozpis {count}")
+            for i in range(len(problem.shifts)):
+                print(f"{problem.shifts[i]}: {', '.join(schedule[i])}")
+        if count == problem.limit:
             break
     print(f"\nCelkem: {count}")
 

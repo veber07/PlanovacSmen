@@ -1,0 +1,15 @@
+{
+  "days": 2,
+  "limit": null,
+  "doctors": {
+    "Adam": [],
+    "Barbora": []
+  },
+  "staffing": [
+    {"kind": "denní", "size": 1},
+    {"kind": "noční", "size": 1}
+  ],
+  "rules": [
+    {"rule": "one_shift_per_day"}
+  ]
+}

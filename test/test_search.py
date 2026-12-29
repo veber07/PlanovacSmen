@@ -10,6 +10,14 @@ from search import create_teams, find_schedules
 from shift import KINDS, WEEKDAYS, create_shifts
 
 
+def same_staffing(size):
+    """
+    Připraví stejný počet lékařů pro všechny služby.
+    :return: slovník staffing[druh služby][den v týdnu]
+    """
+    return {kind: {weekday: size for weekday in WEEKDAYS} for kind in KINDS}
+
+
 def count_schedules(doctors, shifts, rules):
     """
     Spočítá všechny přípustné rozpisy.
@@ -27,13 +35,13 @@ class TestSearch(unittest.TestCase):
         self.assertNotIn(["David", "Adam"], teams)
 
     def test_vo1_has_four_schedules(self):
-        shifts = create_shifts(2, 1)
+        shifts = create_shifts(2, same_staffing(1))
         self.assertEqual(4, count_schedules(["Adam", "Barbora"], shifts, [OneShiftPerDayRule()]))
 
     def test_rest_after_night(self):
         doctors = ["Adam", "Barbora"]
         rules = [OneShiftPerDayRule(), AfterNightRule(doctors, "denní")]
-        self.assertEqual(2, count_schedules(doctors, create_shifts(2, 1), rules))
+        self.assertEqual(2, count_schedules(doctors, create_shifts(2, same_staffing(1)), rules))
 
     def test_vt2_first_four_days(self):
         doctors = ["Adam", "Barbora", "Cyril", "David", "Eva"]
@@ -42,17 +50,17 @@ class TestSearch(unittest.TestCase):
                  ForbiddenRule("Cyril", WEEKDAYS, ["denní"]),
                  WeeklyCountRule("David", 2, 14), WeeklyCountRule("Eva", 0, 3),
                  OneShiftPerDayRule(), AfterNightRule(doctors, "denní")]
-        self.assertEqual(7612, count_schedules(doctors, create_shifts(4, 1), rules))
+        self.assertEqual(7612, count_schedules(doctors, create_shifts(4, same_staffing(1)), rules))
 
     def test_companion(self):
         rules = [CompanionRule("David", ["Adam"])]
-        shifts = create_shifts(1, 2)
+        shifts = create_shifts(1, same_staffing(2))
         for schedule in find_schedules(["Adam", "Barbora", "David"], shifts, rules):
             self.assertNotIn(["Barbora", "David"], schedule)
 
     def test_too_few_doctors_have_no_schedule(self):
         rules = [OneShiftPerDayRule()]
-        self.assertEqual(0, count_schedules(["Adam", "Barbora", "Cyril"], create_shifts(1, 2), rules))
+        self.assertEqual(0, count_schedules(["Adam", "Barbora", "Cyril"], create_shifts(1, same_staffing(2)), rules))
 
 
 if __name__ == "__main__":

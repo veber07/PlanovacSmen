@@ -1,0 +1,28 @@
+{
+  "days": 7,
+  "limit": 10,
+  "doctors": {
+    "Adam": ["chirurgie"],
+    "Barbora": ["chirurgie"],
+    "Cyril": ["chirurgie"],
+    "David": [],
+    "Eva": [],
+    "Filip": [],
+    "Gabriela": ["chirurgie", "intenzivní medicína"],
+    "Hana": ["anesteziologie"]
+  },
+  "staffing": [
+    {"kind": "denní", "size": 2},
+    {"kind": "noční", "size": 2}
+  ],
+  "rules": [
+    {"rule": "qualification", "qualification": "chirurgie"},
+    {"rule": "one_shift_per_day"},
+    {"rule": "companion", "doctor": "David", "companions": ["Adam", "Gabriela"]},
+    {"rule": "apart", "first_doctor": "Barbora", "second_doctor": "Cyril"},
+    {"rule": "forbidden", "doctor": "Eva", "weekdays": ["Út", "Čt"]},
+    {"rule": "forbidden", "doctor": "Filip", "weekdays": ["So", "Ne"]},
+    {"rule": "after_night", "doctors": ["Gabriela"], "forbidden_kind": "noční"},
+    {"rule": "forbidden", "doctor": "Hana", "kinds": ["noční"]}
+  ]
+}
