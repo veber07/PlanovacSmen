@@ -1,43 +1,28 @@
-DOCTORS = ["Adam", "Barbora"]
-SHIFTS = [("Po", "denní"), ("Po", "noční"), ("Út", "denní"), ("Út", "noční")]
+from rules import ForbiddenRule, OneShiftPerDayRule, RestAfterNightRule, WeeklyCountRule
+from search import find_schedules
+from shift import KINDS, WEEKDAYS, create_shifts
 
-
-def is_allowed(schedule, doctor):
-    """
-    Zjistí, zda lékař může dostat další volnou službu.
-    :param schedule: seznam lékařů na už obsazených službách
-    :param doctor: jméno lékaře, kterého chceme přidat
-    :return: False, pokud lékař ten den už slouží, jinak True
-    """
-    next_day = SHIFTS[len(schedule)][0]
-    for i in range(len(schedule)):
-        if SHIFTS[i][0] == next_day and schedule[i] == doctor:
-            return False
-    return True
-
-
-def find_schedules():
-    """
-    Najde všechny přípustné rozpisy.
-    :return: generátor hotových rozpisů
-    """
-    stack = [[]]
-    while len(stack) > 0:
-        schedule = stack.pop()
-        if len(schedule) == len(SHIFTS):
-            yield schedule
-        else:
-            for doctor in DOCTORS:
-                if is_allowed(schedule, doctor):
-                    stack.append(schedule + [doctor])
+DOCTORS = ["Adam", "Barbora", "Cyril", "David", "Eva"]
+RULES = [
+    ForbiddenRule("Adam", ["Po", "St"], KINDS),
+    ForbiddenRule("Barbora", ["So", "Ne"], KINDS),
+    ForbiddenRule("Cyril", WEEKDAYS, ["denní"]),
+    WeeklyCountRule("David", 2, 14),
+    WeeklyCountRule("Eva", 0, 3),
+    OneShiftPerDayRule(),
+    RestAfterNightRule(),
+]
 
 
 def main():
-    """Vypíše všechny rozpisy a jejich počet."""
+    """Spočítá rozpisy pro VT2 a první z nich vypíše."""
+    shifts = create_shifts(7)
     count = 0
-    for schedule in find_schedules():
+    for schedule in find_schedules(DOCTORS, shifts, RULES):
         count += 1
-        print(f"Rozpis {count}: {schedule}")
+        if count == 1:
+            for i in range(len(shifts)):
+                print(f"{shifts[i]}: {schedule[i]}")
     print(f"Celkem: {count}")
 
 
