@@ -1,6 +1,7 @@
 {
   "days": 7,
   "limit": null,
+  "timeout": null,
   "processes": 4,
   "doctors": {
     "Adam": [],

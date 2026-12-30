@@ -1,5 +1,6 @@
 import os
 import sys
+import tempfile
 import time
 import unittest
 
@@ -10,14 +11,16 @@ from computation import Computation
 from config import load_problem
 
 
-def start_computation(name):
+def start_computation(name, timeout=None):
     """
     Spustí výpočet zadání ze složky config.
     :param name: název souboru
+    :param timeout: časový limit v sekundách
     :return: spuštěný výpočet
     """
     problem = load_problem(os.path.join(FOLDER, "..", "config", name))
-    computation = Computation(problem, lambda: None)
+    problem.timeout = timeout
+    computation = Computation(problem, tempfile.mkdtemp(), lambda: None)
     computation.start()
     return computation
 
@@ -58,6 +61,22 @@ class TestComputation(unittest.TestCase):
         computation.pause()
         computation.stop()
         self.assertFalse(computation.is_active())
+
+    def test_timeout_stops_and_ignores_pause(self):
+        computation = start_computation("vt2.json", 2)
+        time.sleep(1)
+        computation.pause()
+        time.sleep(2)
+        self.assertEqual("pozastaveno", computation.state)
+        computation.resume()
+        computation.listener.join(5)
+        self.assertIn("vypršel časový limit", computation.state)
+        self.assertLess(computation.elapsed(), 3)
+
+    def test_each_process_and_thread_has_log(self):
+        computation = start_computation("vo1.json")
+        computation.listener.join()
+        self.assertEqual(4 + 2, len(os.listdir(computation.log_folder)))
 
     def test_killed_worker_is_reported(self):
         computation = start_computation("vt2.json")

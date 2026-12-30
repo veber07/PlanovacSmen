@@ -24,7 +24,7 @@ def count_schedules(doctors, shifts, rules):
     Spočítá všechny přípustné rozpisy.
     :return: počet rozpisů
     """
-    return len(list(find_schedules(Problem(doctors, shifts, rules, None, 1), [])))
+    return len(list(find_schedules(Problem(doctors, shifts, rules, None, None, 1), [])))
 
 
 class TestSearch(unittest.TestCase):
@@ -56,7 +56,7 @@ class TestSearch(unittest.TestCase):
     def test_companion(self):
         rules = [CompanionRule("David", ["Adam"])]
         shifts = create_shifts(1, same_staffing(2))
-        problem = Problem(["Adam", "Barbora", "David"], shifts, rules, None, 1)
+        problem = Problem(["Adam", "Barbora", "David"], shifts, rules, None, None, 1)
         for schedule in find_schedules(problem, []):
             self.assertNotIn(["Barbora", "David"], schedule)
 
@@ -66,7 +66,7 @@ class TestSearch(unittest.TestCase):
 
     def test_split_work_loses_and_repeats_nothing(self):
         shifts = create_shifts(3, same_staffing(1))
-        problem = Problem(["Adam", "Barbora", "Cyril"], shifts, [OneShiftPerDayRule()], None, 1)
+        problem = Problem(["Adam", "Barbora", "Cyril"], shifts, [OneShiftPerDayRule()], None, None, 1)
         together = [str(schedule) for schedule in find_schedules(problem, [])]
         divided = []
         for start in split_work(problem, 10):

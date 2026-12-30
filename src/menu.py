@@ -2,6 +2,7 @@ import os
 
 from computation import Computation
 from config import ConfigError, load_problem
+from log import create_log_folder, read_last_log
 
 CONFIG_FOLDER = os.path.join(os.path.dirname(__file__), "..", "config")
 HELP = """Příkazy:
@@ -12,7 +13,9 @@ HELP = """Příkazy:
   resume       pokračuje v pozastaveném výpočtu
   restart      znovu načte soubor se zadáním a začne od začátku
   vysledek 1   vypíše nalezený rozpis číslo 1
+  denik        vypíše konec deníku z posledního výpočtu
   konec        ukončí výpočet i program"""
+SHOWN_LOG_LINES = 20
 
 
 class Menu:
@@ -31,6 +34,7 @@ class Menu:
             "resume": self.resume,
             "restart": self.restart,
             "vysledek": self.show_schedule,
+            "denik": self.show_log,
             "konec": self.close,
         }
 
@@ -96,7 +100,7 @@ class Menu:
         Vytvoří nový výpočet a spustí ho.
         :param problem: zadání
         """
-        self.computation = Computation(problem, self.announce_end)
+        self.computation = Computation(problem, create_log_folder(), self.announce_end)
         self.computation.start()
         print("Výpočet začal.")
 
@@ -110,6 +114,7 @@ class Menu:
             print("Zatím nebyl spuštěn žádný výpočet.")
             return
         print(f"Stav: {self.computation.state}")
+        print(f"Čas bez pauz: {self.computation.elapsed():.1f} s")
         print(f"Nalezeno rozpisů: {self.computation.found.value}")
         for worker in self.computation.workers:
             print(f"Pracovník {worker.number} (PID {worker.pid}): "
@@ -143,6 +148,11 @@ class Menu:
         shifts = self.computation.problem.shifts
         for i in range(len(shifts)):
             print(f"{shifts[i]}: {', '.join(schedule[i])}")
+
+    def show_log(self, arguments):
+        """Vypíše poslední události, funguje i po pádu a novém spuštění programu."""
+        for line in read_last_log()[-SHOWN_LOG_LINES:]:
+            print(line)
 
     def close(self, arguments):
         """Ukončí výpočet i program."""
