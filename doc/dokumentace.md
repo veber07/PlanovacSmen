@@ -193,7 +193,7 @@ Viz [README.md](../README.md).
 
 ## 10. Ověření, testování a validace
 
-Automatických testů je 27 a všechny prošly. Kontrolují hledání, načítání, chybná zadání, limit, časový limit, pauzu, ukončení během pauzy, násilně ukončený proces a otázku „proč ne?“.
+Automatických testů je 28 a všechny prošly. Kontrolují hledání, načítání, chybná zadání, limit, časový limit, pauzu, ukončení během pauzy, násilně ukončený proces a otázku „proč ne?“.
 
 | Situace | Výsledek | Jak byl ověřen |
 |---|---|---|

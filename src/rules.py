@@ -182,7 +182,7 @@ class QualificationRule(RuleInterface):
         self.kinds = kinds
 
     def is_met(self, schedule, shifts):
-        if shifts[len(schedule) - 1].kind not in self.kinds:
+        if len(schedule[-1]) == 0 or shifts[len(schedule) - 1].kind not in self.kinds:
             return True
         count = 0
         for doctor in schedule[-1]:

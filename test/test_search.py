@@ -6,7 +6,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from config import Problem
 from rules import (AfterNightRule, CompanionRule, ConsecutiveDaysRule, CountRule,
-                   ForbiddenRule, OneShiftPerDayRule)
+                   ForbiddenRule, OneShiftPerDayRule, QualificationRule)
 from search import create_teams, find_schedules, split_work
 from shift import KINDS, WEEKDAYS, create_shifts
 
@@ -63,6 +63,10 @@ class TestSearch(unittest.TestCase):
     def test_too_few_doctors_have_no_schedule(self):
         rules = [OneShiftPerDayRule()]
         self.assertEqual(0, count_schedules(["Adam", "Barbora", "Cyril"], create_shifts(1, same_staffing(2)), rules))
+
+    def test_shift_without_doctors_needs_no_qualification(self):
+        shifts = create_shifts(1, {"denní": {"Po": 1}, "noční": {"Po": 0}})
+        self.assertEqual(1, count_schedules(["Adam", "Eva"], shifts, [QualificationRule(["Eva"])]))
 
     def test_consecutive_days(self):
         rules = [OneShiftPerDayRule(), ConsecutiveDaysRule("Adam", 2)]
