@@ -42,6 +42,12 @@ class ForbiddenRule(RuleInterface):
                         and (self.weeks is None or shift.week in self.weeks))
         return not (self.doctor in schedule[-1] and is_forbidden)
 
+    def __str__(self):
+        text = f"{self.doctor} nesmí sloužit: {', '.join(self.weekdays)}, {' i '.join(self.kinds)}"
+        if self.weeks is not None:
+            text += f", jen týdny {self.weeks}"
+        return text
+
 
 class OneShiftPerDayRule(RuleInterface):
     """Nikdo nesmí mít dvě služby v jednom dni."""
@@ -52,6 +58,9 @@ class OneShiftPerDayRule(RuleInterface):
             if shifts[i].day == shifts[last].day and have_common_doctor(schedule[i], schedule[last]):
                 return False
         return True
+
+    def __str__(self):
+        return "Nikdo nesmí mít dvě služby v jednom dni"
 
 
 class AfterNightRule(RuleInterface):
@@ -71,6 +80,9 @@ class AfterNightRule(RuleInterface):
                     if doctor in schedule[i] and doctor in schedule[last]:
                         return False
         return True
+
+    def __str__(self):
+        return f"Po noční nesmí být další den {self.forbidden_kind}: {', '.join(self.doctors)}"
 
 
 class CountRule(RuleInterface):
@@ -98,6 +110,13 @@ class CountRule(RuleInterface):
             return False
         return served + remaining >= self.minimum
 
+    def __str__(self):
+        period = "každý týden" if self.every_week else "za celé období"
+        text = f"{self.doctor} musí mít {period} aspoň {self.minimum}"
+        if self.maximum is not None:
+            text += f" a nejvýš {self.maximum}"
+        return f"{text} služeb ({' i '.join(self.kinds)})"
+
 
 class ConsecutiveDaysRule(RuleInterface):
     """Lékař nesmí pracovat víc než zadaný počet dní za sebou."""
@@ -117,6 +136,9 @@ class ConsecutiveDaysRule(RuleInterface):
             day -= 1
         return days_in_row <= self.maximum
 
+    def __str__(self):
+        return f"{self.doctor} smí pracovat nejvýš {self.maximum} dny za sebou"
+
 
 class ApartRule(RuleInterface):
     """Dva lékaři nesmějí být v zadané dny spolu na jedné službě."""
@@ -130,6 +152,10 @@ class ApartRule(RuleInterface):
         are_together = self.first_doctor in schedule[-1] and self.second_doctor in schedule[-1]
         return not (are_together and shifts[len(schedule) - 1].weekday in self.weekdays)
 
+    def __str__(self):
+        return (f"{self.first_doctor} a {self.second_doctor} nesmějí sloužit spolu: "
+                f"{', '.join(self.weekdays)}")
+
 
 class CompanionRule(RuleInterface):
     """Lékař smí sloužit jen s někým ze zadaných kolegů."""
@@ -142,6 +168,9 @@ class CompanionRule(RuleInterface):
         if self.doctor not in schedule[-1]:
             return True
         return have_common_doctor(self.companions, schedule[-1])
+
+    def __str__(self):
+        return f"{self.doctor} smí sloužit jen s někým z: {', '.join(self.companions)}"
 
 
 class QualificationRule(RuleInterface):
@@ -160,3 +189,7 @@ class QualificationRule(RuleInterface):
             if doctor in self.qualified_doctors:
                 count += 1
         return count >= self.minimum
+
+    def __str__(self):
+        return (f"Na službě ({' i '.join(self.kinds)}) musí být aspoň {self.minimum} z: "
+                f"{', '.join(self.qualified_doctors)}")

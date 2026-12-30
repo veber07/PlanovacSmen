@@ -6,7 +6,8 @@ FOLDER = os.path.dirname(__file__)
 sys.path.append(os.path.join(FOLDER, "..", "src"))
 
 from config import load_problem
-from diagnosis import find_impossible_day
+from diagnosis import find_broken_rules, find_impossible_day, find_obstacles
+from rules import CompanionRule, ForbiddenRule
 from search import find_schedules
 
 
@@ -51,6 +52,20 @@ class TestDiagnosis(unittest.TestCase):
         for week in range(4):
             self.assertTrue([day for day, kind in served["Hana"]
                              if day // 7 == week and kind == "denní"])
+
+    def test_why_adam_cannot_serve_on_monday(self):
+        problem = load("vt2.json")
+        empty_schedule = [[] for shift in problem.shifts]
+        obstacles = find_obstacles(problem, empty_schedule, 0, ["Adam"])
+        self.assertEqual(1, len(obstacles))
+        self.assertIsInstance(obstacles[0], ForbiddenRule)
+
+    def test_why_david_cannot_serve_with_eva(self):
+        problem = load("vu3.json")
+        schedule = next(find_schedules(problem, []))
+        self.assertEqual([], find_broken_rules(schedule, problem))
+        obstacles = find_obstacles(problem, schedule, 0, ["Barbora", "David"])
+        self.assertIn(CompanionRule, [type(rule) for rule in obstacles])
 
 
 if __name__ == "__main__":

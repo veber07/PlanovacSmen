@@ -2,7 +2,7 @@ import os
 
 from computation import Computation
 from config import ConfigError, load_problem
-from diagnosis import find_impossible_day
+from diagnosis import find_impossible_day, find_obstacles
 from log import create_log_folder, read_last_log
 from presentation import format_schedule, save_schedules
 
@@ -15,6 +15,9 @@ HELP = """Příkazy:
   resume       pokračuje v pozastaveném výpočtu
   restart      znovu načte soubor se zadáním a začne od začátku
   vysledek 1   vypíše nalezený rozpis číslo 1
+  zadani       vypíše načtená pravidla česky
+  proc Adam 1 denní     proč Adam nemůže první den na denní
+  proc Adam 1 denní 3   proč tam není v rozpisu číslo 3
   denik        vypíše konec deníku z posledního výpočtu
   konec        ukončí výpočet i program"""
 SHOWN_LOG_LINES = 20
@@ -36,6 +39,8 @@ class Menu:
             "resume": self.resume,
             "restart": self.restart,
             "vysledek": self.show_schedule,
+            "zadani": self.show_rules,
+            "proc": self.explain,
             "denik": self.show_log,
             "konec": self.close,
         }
@@ -146,17 +151,70 @@ class Menu:
         else:
             print("Žádný výpočet není pozastavený.")
 
+    def find_schedule(self, text):
+        """
+        Najde uložený rozpis.
+        :param text: číslo rozpisu od uživatele
+        :return: rozpis, při špatném čísle vyhodí ConfigError
+        """
+        schedules = [] if self.computation is None else self.computation.schedules
+        if not text.isdecimal() or not 1 <= int(text) <= len(schedules):
+            raise ConfigError(f"Takový rozpis není. Uložených rozpisů: {len(schedules)}")
+        return schedules[int(text) - 1]
+
     def show_schedule(self, arguments):
         """
         Vypíše jeden nalezený rozpis.
         :param arguments: seznam s číslem rozpisu, bez čísla se vypíše první
         """
-        schedules = [] if self.computation is None else self.computation.schedules
-        text = "1" if len(arguments) == 0 else arguments[0]
-        if not text.isdecimal() or not 1 <= int(text) <= len(schedules):
-            print(f"Takový rozpis není. Uložených rozpisů: {len(schedules)}")
-            return
-        print(format_schedule(self.computation.problem, schedules[int(text) - 1]))
+        schedule = self.find_schedule("1" if len(arguments) == 0 else arguments[0])
+        print(format_schedule(self.computation.problem, schedule))
+
+    def show_rules(self, arguments):
+        """Vypíše pravidla tak, jak jim program rozumí."""
+        problem = self.read_problem(self.name)
+        print(f"Dní: {problem.shifts[-1].day + 1}, limit: {problem.limit}, čas: {problem.timeout}, "
+              f"procesů: {problem.processes}")
+        for rule in problem.rules:
+            print(f"- {rule}")
+        for doctor in problem.preferences:
+            print(f"- přání: {doctor} má raději {problem.preferences[doctor]}")
+
+    def explain(self, arguments):
+        """
+        Odpoví na otázku, proč lékař nemůže být na zadané službě.
+        :param arguments: jméno lékaře, pořadí dne, druh služby a případně číslo rozpisu
+        """
+        if len(arguments) not in (3, 4):
+            raise ConfigError("Napiš například: proc Adam 1 denní")
+        doctor, day, kind = arguments[:3]
+        if len(arguments) == 3:
+            problem = self.read_problem(self.name)
+            index = problem.find_shift(doctor, day, kind)
+            empty_schedule = [[] for shift in problem.shifts]
+            obstacles = find_obstacles(problem, empty_schedule, index, [doctor])
+            self.print_obstacles(f"{doctor}, {problem.shifts[index]}", obstacles)
+        else:
+            schedule = self.find_schedule(arguments[3])
+            problem = self.computation.problem
+            index = problem.find_shift(doctor, day, kind)
+            if doctor in schedule[index]:
+                print(f"{doctor} na této službě už je.")
+                return
+            for colleague in schedule[index]:
+                team = [doctor if member == colleague else member for member in schedule[index]]
+                obstacles = find_obstacles(problem, schedule, index, team)
+                self.print_obstacles(f"{doctor} místo {colleague}, {problem.shifts[index]}", obstacles)
+
+    def print_obstacles(self, change, obstacles):
+        """
+        Vypíše pravidla, která brání změně.
+        :param change: popis změny
+        :param obstacles: seznam porušených pravidel
+        """
+        print(f"{change}: " + ("žádné pravidlo tomu nebrání." if len(obstacles) == 0 else "nejde."))
+        for rule in obstacles:
+            print(f"   {rule}")
 
     def show_log(self, arguments):
         """Vypíše poslední události, funguje i po pádu a novém spuštění programu."""

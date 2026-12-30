@@ -42,6 +42,20 @@ class Problem:
         self.processes = processes
         self.preferences = preferences
 
+    def find_shift(self, doctor, day, kind):
+        """
+        Najde službu a zároveň ověří jméno lékaře.
+        :param doctor: jméno lékaře
+        :param day: pořadí dne jako text, první den je "1"
+        :param kind: "denní" nebo "noční"
+        :return: pořadí služby v seznamu, při chybě vyhodí ConfigError
+        """
+        check_known([doctor], self.doctors)
+        for i in range(len(self.shifts)):
+            if str(self.shifts[i].day + 1) == day and self.shifts[i].kind == kind:
+                return i
+        raise ConfigError(f"Služba neexistuje: den {day}, {kind}")
+
 
 def check_known(values, known_values):
     """
