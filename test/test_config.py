@@ -8,6 +8,9 @@ sys.path.append(os.path.join(FOLDER, "..", "src"))
 from config import ConfigError, create_rule, create_staffing, load_problem
 from rules import QualificationRule
 from search import find_schedules
+from shift import Shift
+
+SHIFTS = [Shift(0, "denní", 1)]
 
 
 class TestConfig(unittest.TestCase):
@@ -30,11 +33,15 @@ class TestConfig(unittest.TestCase):
 
     def test_misspelled_doctor_is_error(self):
         with self.assertRaises(ConfigError):
-            create_rule({"rule": "forbidden", "doctor": "Adma"}, {"Adam": []})
+            create_rule({"rule": "forbidden", "doctor": "Adma"}, {"Adam": []}, SHIFTS)
+
+    def test_week_outside_plan_is_error(self):
+        with self.assertRaises(ConfigError):
+            create_rule({"rule": "forbidden", "doctor": "Adam", "weeks": [2]}, {"Adam": []}, SHIFTS)
 
     def test_qualified_doctors_are_found(self):
         doctors = {"Adam": ["chirurgie"], "Eva": []}
-        rule = create_rule({"rule": "qualification", "qualification": "chirurgie"}, doctors)
+        rule = create_rule({"rule": "qualification", "qualification": "chirurgie"}, doctors, SHIFTS)
         self.assertIsInstance(rule, QualificationRule)
         self.assertEqual(["Adam"], rule.qualified_doctors)
 

@@ -28,16 +28,18 @@ class RuleInterface:
 
 
 class ForbiddenRule(RuleInterface):
-    """Lékař nesmí sloužit v některé dny na některých druzích služeb."""
+    """Lékař nesmí sloužit v některé dny, druhy služeb a týdny."""
 
-    def __init__(self, doctor, weekdays=WEEKDAYS, kinds=KINDS):
+    def __init__(self, doctor, weekdays=WEEKDAYS, kinds=KINDS, weeks=None):
         self.doctor = doctor
         self.weekdays = weekdays
         self.kinds = kinds
+        self.weeks = weeks
 
     def is_met(self, schedule, shifts):
         shift = shifts[len(schedule) - 1]
-        is_forbidden = shift.weekday in self.weekdays and shift.kind in self.kinds
+        is_forbidden = (shift.weekday in self.weekdays and shift.kind in self.kinds
+                        and (self.weeks is None or shift.week in self.weeks))
         return not (self.doctor in schedule[-1] and is_forbidden)
 
 
@@ -71,35 +73,62 @@ class AfterNightRule(RuleInterface):
         return True
 
 
-class WeeklyCountRule(RuleInterface):
-    """Lékař musí mít v každém týdnu počet služeb od minima do maxima."""
+class CountRule(RuleInterface):
+    """Lékař musí mít od minima do maxima služeb v každém týdnu, nebo za celé období."""
 
-    def __init__(self, doctor, minimum, maximum):
+    def __init__(self, doctor, every_week, minimum=0, maximum=None, kinds=KINDS):
         self.doctor = doctor
+        self.every_week = every_week
         self.minimum = minimum
         self.maximum = maximum
+        self.kinds = kinds
 
     def is_met(self, schedule, shifts):
         week = shifts[len(schedule) - 1].week
         served = 0
-        for i in range(len(schedule)):
-            if shifts[i].week == week and self.doctor in schedule[i]:
-                served += 1
-        is_week_finished = len(schedule) == len(shifts) or shifts[len(schedule)].week != week
-        if is_week_finished and served < self.minimum:
+        remaining = 0
+        for i in range(len(shifts)):
+            is_counted = shifts[i].week == week or not self.every_week
+            if is_counted and shifts[i].kind in self.kinds:
+                if i >= len(schedule):
+                    remaining += 1
+                elif self.doctor in schedule[i]:
+                    served += 1
+        if self.maximum is not None and served > self.maximum:
             return False
-        return served <= self.maximum
+        return served + remaining >= self.minimum
+
+
+class ConsecutiveDaysRule(RuleInterface):
+    """Lékař nesmí pracovat víc než zadaný počet dní za sebou."""
+
+    def __init__(self, doctor, maximum):
+        self.doctor = doctor
+        self.maximum = maximum
+
+    def is_met(self, schedule, shifts):
+        if self.doctor not in schedule[-1]:
+            return True
+        working_days = [shifts[i].day for i in range(len(schedule)) if self.doctor in schedule[i]]
+        day = shifts[len(schedule) - 1].day
+        days_in_row = 0
+        while day in working_days:
+            days_in_row += 1
+            day -= 1
+        return days_in_row <= self.maximum
 
 
 class ApartRule(RuleInterface):
-    """Dva lékaři nesmějí být spolu na jedné službě."""
+    """Dva lékaři nesmějí být v zadané dny spolu na jedné službě."""
 
-    def __init__(self, first_doctor, second_doctor):
+    def __init__(self, first_doctor, second_doctor, weekdays=WEEKDAYS):
         self.first_doctor = first_doctor
         self.second_doctor = second_doctor
+        self.weekdays = weekdays
 
     def is_met(self, schedule, shifts):
-        return not (self.first_doctor in schedule[-1] and self.second_doctor in schedule[-1])
+        are_together = self.first_doctor in schedule[-1] and self.second_doctor in schedule[-1]
+        return not (are_together and shifts[len(schedule) - 1].weekday in self.weekdays)
 
 
 class CompanionRule(RuleInterface):
@@ -116,10 +145,18 @@ class CompanionRule(RuleInterface):
 
 
 class QualificationRule(RuleInterface):
-    """Na každé službě musí být aspoň jeden lékař se zadanou atestací."""
+    """Na službě musí být aspoň zadaný počet lékařů s atestací."""
 
-    def __init__(self, qualified_doctors):
+    def __init__(self, qualified_doctors, minimum=1, kinds=KINDS):
         self.qualified_doctors = qualified_doctors
+        self.minimum = minimum
+        self.kinds = kinds
 
     def is_met(self, schedule, shifts):
-        return have_common_doctor(self.qualified_doctors, schedule[-1])
+        if shifts[len(schedule) - 1].kind not in self.kinds:
+            return True
+        count = 0
+        for doctor in schedule[-1]:
+            if doctor in self.qualified_doctors:
+                count += 1
+        return count >= self.minimum

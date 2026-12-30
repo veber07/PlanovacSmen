@@ -2,7 +2,9 @@ import os
 
 from computation import Computation
 from config import ConfigError, load_problem
+from diagnosis import find_impossible_day
 from log import create_log_folder, read_last_log
+from presentation import format_schedule, save_schedules
 
 CONFIG_FOLDER = os.path.join(os.path.dirname(__file__), "..", "config")
 HELP = """Příkazy:
@@ -97,16 +99,26 @@ class Menu:
 
     def begin(self, problem):
         """
-        Vytvoří nový výpočet a spustí ho.
+        Vytvoří nový výpočet a spustí ho, pokud jde každý den aspoň samostatně obsadit.
         :param problem: zadání
         """
+        shift = find_impossible_day(problem)
+        if shift is not None:
+            self.computation = None
+            print(f"Řešení neexistuje. Služby nejde obsadit: {shift.weekday}, {shift.week}. týden.")
+            return
         self.computation = Computation(problem, create_log_folder(), self.announce_end)
         self.computation.start()
         print("Výpočet začal.")
 
     def announce_end(self):
-        """Oznámí konec výpočtu, volá ji vlákno, které poslouchá procesy."""
-        print(f"\nVýpočet skončil: {self.computation.state}. Rozpisů: {self.computation.found.value}")
+        """Uloží rozpisy a oznámí konec výpočtu, volá ji vlákno, které poslouchá procesy."""
+        computation = self.computation
+        print(f"\nVýpočet skončil: {computation.state}. Rozpisů: {computation.found.value}")
+        if len(computation.schedules) > 0:
+            name = os.path.basename(computation.log_folder)
+            path = save_schedules(computation.problem, computation.schedules, name)
+            print(f"Uloženo rozpisů: {len(computation.schedules)}, soubor {path}")
 
     def show_status(self, arguments):
         """Vypíše stav výpočtu a činnost každého pracovníka."""
@@ -144,10 +156,7 @@ class Menu:
         if not text.isdecimal() or not 1 <= int(text) <= len(schedules):
             print(f"Takový rozpis není. Uložených rozpisů: {len(schedules)}")
             return
-        schedule = schedules[int(text) - 1]
-        shifts = self.computation.problem.shifts
-        for i in range(len(shifts)):
-            print(f"{shifts[i]}: {', '.join(schedule[i])}")
+        print(format_schedule(self.computation.problem, schedules[int(text) - 1]))
 
     def show_log(self, arguments):
         """Vypíše poslední události, funguje i po pádu a novém spuštění programu."""

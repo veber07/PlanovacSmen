@@ -1,0 +1,25 @@
+{
+  "days": 7,
+  "limit": null,
+  "timeout": null,
+  "processes": 4,
+  "doctors": {
+    "Adam": [],
+    "Barbora": [],
+    "Cyril": [],
+    "David": [],
+    "Eva": [],
+    "Filip": []
+  },
+  "staffing": [
+    {"kind": "denní", "size": 2},
+    {"kind": "noční", "size": 2}
+  ],
+  "rules": [
+    {"rule": "one_shift_per_day"},
+    {"rule": "forbidden", "doctor": "Adam", "weekdays": ["Pá"]},
+    {"rule": "forbidden", "doctor": "Barbora", "weekdays": ["Pá"]},
+    {"rule": "forbidden", "doctor": "Cyril", "weekdays": ["Pá"]},
+    {"rule": "forbidden", "doctor": "David", "weekdays": ["Pá"]}
+  ]
+}

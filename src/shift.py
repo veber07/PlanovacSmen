@@ -16,7 +16,7 @@ class Shift:
         self.kind = kind
         self.size = size
         self.weekday = WEEKDAYS[day % 7]
-        self.week = day // 7
+        self.week = day // 7 + 1
 
     def __str__(self):
         return f"{self.weekday} {self.kind}"

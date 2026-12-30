@@ -1,14 +1,15 @@
 import json
 
-from rules import (AfterNightRule, ApartRule, CompanionRule, ForbiddenRule,
-                   OneShiftPerDayRule, QualificationRule, WeeklyCountRule)
+from rules import (AfterNightRule, ApartRule, CompanionRule, ConsecutiveDaysRule, CountRule,
+                   ForbiddenRule, OneShiftPerDayRule, QualificationRule)
 from shift import KINDS, WEEKDAYS, create_shifts
 
 RULE_CLASSES = {
     "forbidden": ForbiddenRule,
     "one_shift_per_day": OneShiftPerDayRule,
     "after_night": AfterNightRule,
-    "weekly_count": WeeklyCountRule,
+    "count": CountRule,
+    "consecutive_days": ConsecutiveDaysRule,
     "apart": ApartRule,
     "companion": CompanionRule,
     "qualification": QualificationRule,
@@ -22,7 +23,7 @@ class ConfigError(Exception):
 class Problem:
     """Celé zadání jedné nemocnice."""
 
-    def __init__(self, doctors, shifts, rules, limit, timeout, processes):
+    def __init__(self, doctors, shifts, rules, limit, timeout, processes, preferences):
         """
         Uloží zadání.
         :param doctors: slovník, jméno lékaře a seznam jeho atestací
@@ -31,6 +32,7 @@ class Problem:
         :param limit: kolik rozpisů hledat, None znamená všechny
         :param timeout: kolik sekund nejvýš hledat, None znamená bez omezení
         :param processes: počet výpočetních procesů
+        :param preferences: nezávazná přání, jméno lékaře a oblíbený druh služby
         """
         self.doctors = doctors
         self.shifts = shifts
@@ -38,6 +40,7 @@ class Problem:
         self.limit = limit
         self.timeout = timeout
         self.processes = processes
+        self.preferences = preferences
 
 
 def check_known(values, known_values):
@@ -49,7 +52,7 @@ def check_known(values, known_values):
     """
     for value in values:
         if value not in known_values:
-            raise ConfigError(f"Neznámá hodnota: {value}. Povolené jsou: {', '.join(known_values)}")
+            raise ConfigError(f"Neznámá hodnota: {value}. Povolené jsou: {', '.join(map(str, known_values))}")
 
 
 def create_staffing(items):
@@ -65,6 +68,8 @@ def create_staffing(items):
         weekdays = item.get("weekdays", WEEKDAYS)
         check_known(weekdays, WEEKDAYS)
         check_known([item["kind"]], KINDS)
+        if item["size"] < 0:
+            raise ConfigError("Počet lékařů na službě nesmí být záporný")
         for weekday in weekdays:
             staffing[item["kind"]][weekday] = item["size"]
     for kind in KINDS:
@@ -74,11 +79,12 @@ def create_staffing(items):
     return staffing
 
 
-def create_rule(item, doctors):
+def create_rule(item, doctors, shifts):
     """
     Tovární metoda, vytvoří pravidlo podle jeho názvu v souboru.
     :param item: slovník s názvem pravidla (rule) a jeho parametry
     :param doctors: slovník lékařů a jejich atestací
+    :param shifts: seznam všech služeb
     :return: objekt pravidla
     """
     parameters = dict(item)
@@ -91,6 +97,10 @@ def create_rule(item, doctors):
         check_known(parameters.get(key, []), doctors)
     check_known(parameters.get("weekdays", []), WEEKDAYS)
     check_known(parameters.get("kinds", []), KINDS)
+    check_known(parameters.get("weeks", []), range(1, shifts[-1].week + 1))
+    for key in ("minimum", "maximum"):
+        if parameters.get(key, 0) < 0:
+            raise ConfigError(f"Položka {key} nesmí být záporná")
     if name == "qualification":
         qualification = parameters.pop("qualification")
         parameters["qualified_doctors"] = [
@@ -108,14 +118,18 @@ def load_problem(path):
         with open(path, "r", encoding="utf-8-sig") as file:
             data = json.load(file)
         doctors = data["doctors"]
+        if data["processes"] < 1 or data["days"] < 1:
+            raise ConfigError("Počet dní i procesů musí být aspoň 1")
         shifts = create_shifts(data["days"], create_staffing(data["staffing"]))
-        rules = [create_rule(item, doctors) for item in data["rules"]]
-        if data["processes"] < 1:
-            raise ConfigError("Počet procesů musí být aspoň 1")
+        rules = [create_rule(item, doctors, shifts) for item in data["rules"]]
+        preferences = data.get("preferences", {})
+        check_known(preferences.keys(), doctors)
+        check_known(preferences.values(), KINDS)
         for name in ("limit", "timeout"):
             if data[name] is not None and data[name] < 1:
                 raise ConfigError(f"Položka {name} musí být aspoň 1, nebo null")
-        return Problem(doctors, shifts, rules, data["limit"], data["timeout"], data["processes"])
+        return Problem(doctors, shifts, rules, data["limit"], data["timeout"],
+                       data["processes"], preferences)
     except FileNotFoundError:
         raise ConfigError(f"Soubor {path} neexistuje")
     except json.JSONDecodeError as error:

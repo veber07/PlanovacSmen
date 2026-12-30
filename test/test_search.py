@@ -5,8 +5,8 @@ import unittest
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from config import Problem
-from rules import (AfterNightRule, CompanionRule, ForbiddenRule,
-                   OneShiftPerDayRule, WeeklyCountRule)
+from rules import (AfterNightRule, CompanionRule, ConsecutiveDaysRule, CountRule,
+                   ForbiddenRule, OneShiftPerDayRule)
 from search import create_teams, find_schedules, split_work
 from shift import KINDS, WEEKDAYS, create_shifts
 
@@ -24,7 +24,7 @@ def count_schedules(doctors, shifts, rules):
     Spočítá všechny přípustné rozpisy.
     :return: počet rozpisů
     """
-    return len(list(find_schedules(Problem(doctors, shifts, rules, None, None, 1), [])))
+    return len(list(find_schedules(Problem(doctors, shifts, rules, None, None, 1, {}), [])))
 
 
 class TestSearch(unittest.TestCase):
@@ -49,14 +49,14 @@ class TestSearch(unittest.TestCase):
         rules = [ForbiddenRule("Adam", ["Po", "St"], KINDS),
                  ForbiddenRule("Barbora", ["So", "Ne"], KINDS),
                  ForbiddenRule("Cyril", WEEKDAYS, ["denní"]),
-                 WeeklyCountRule("David", 2, 14), WeeklyCountRule("Eva", 0, 3),
+                 CountRule("David", True, minimum=2), CountRule("Eva", True, maximum=3),
                  OneShiftPerDayRule(), AfterNightRule(doctors, "denní")]
         self.assertEqual(7612, count_schedules(doctors, create_shifts(4, same_staffing(1)), rules))
 
     def test_companion(self):
         rules = [CompanionRule("David", ["Adam"])]
         shifts = create_shifts(1, same_staffing(2))
-        problem = Problem(["Adam", "Barbora", "David"], shifts, rules, None, None, 1)
+        problem = Problem(["Adam", "Barbora", "David"], shifts, rules, None, None, 1, {})
         for schedule in find_schedules(problem, []):
             self.assertNotIn(["Barbora", "David"], schedule)
 
@@ -64,9 +64,14 @@ class TestSearch(unittest.TestCase):
         rules = [OneShiftPerDayRule()]
         self.assertEqual(0, count_schedules(["Adam", "Barbora", "Cyril"], create_shifts(1, same_staffing(2)), rules))
 
+    def test_consecutive_days(self):
+        rules = [OneShiftPerDayRule(), ConsecutiveDaysRule("Adam", 2)]
+        self.assertEqual(0, count_schedules(["Adam", "Eva"], create_shifts(3, same_staffing(1)), rules))
+        self.assertEqual(4, count_schedules(["Adam", "Eva"], create_shifts(2, same_staffing(1)), rules))
+
     def test_split_work_loses_and_repeats_nothing(self):
         shifts = create_shifts(3, same_staffing(1))
-        problem = Problem(["Adam", "Barbora", "Cyril"], shifts, [OneShiftPerDayRule()], None, None, 1)
+        problem = Problem(["Adam", "Barbora", "Cyril"], shifts, [OneShiftPerDayRule()], None, None, 1, {})
         together = [str(schedule) for schedule in find_schedules(problem, [])]
         divided = []
         for start in split_work(problem, 10):

@@ -30,18 +30,41 @@ def is_allowed(schedule, shifts, rules):
     return True
 
 
+def rate_team(team, schedule, kind, preferences):
+    """
+    Ohodnotí skupinu: dřívější služby body ubírají, splněné přání přidá, nesplněné ubere.
+    :param team: skupina lékařů pro další službu
+    :param schedule: dosavadní rozpis
+    :param kind: "denní" nebo "noční"
+    :param preferences: slovník, jméno lékaře a oblíbený druh služby
+    :return: číslo, čím větší, tím vhodnější skupina
+    """
+    rating = 0
+    for doctor in team:
+        for earlier_team in schedule:
+            if doctor in earlier_team:
+                rating -= 1
+        if doctor in preferences:
+            rating += 1 if preferences[doctor] == kind else -1
+    return rating
+
+
 def extend_schedule(schedule, problem):
     """
     Obsadí další volnou službu všemi povolenými způsoby.
     :param schedule: seznam skupin lékařů na už obsazených službách
     :param problem: zadání
-    :return: seznam o jednu službu delších rozpisů
+    :return: seznam o jednu službu delších rozpisů, při limitu je nejvhodnější poslední
     """
     longer_schedules = []
     for team in create_teams(problem.doctors, problem.shifts[len(schedule)].size):
         longer_schedule = schedule + [team]
         if is_allowed(longer_schedule, problem.shifts, problem.rules):
             longer_schedules.append(longer_schedule)
+    if problem.limit is not None or problem.timeout is not None:
+        kind = problem.shifts[len(schedule)].kind
+        longer_schedules.sort(
+            key=lambda longer: rate_team(longer[-1], schedule, kind, problem.preferences))
     return longer_schedules
 
 

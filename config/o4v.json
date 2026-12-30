@@ -1,0 +1,37 @@
+{
+  "days": 28,
+  "limit": 1,
+  "timeout": null,
+  "processes": 4,
+  "doctors": {
+    "Adam": [],
+    "Barbora": [],
+    "Cyril": [],
+    "David": [],
+    "Eva": [],
+    "Filip": [],
+    "Gabriela": [],
+    "Hana": [],
+    "Ivan": [],
+    "Jana": []
+  },
+  "staffing": [
+    {"kind": "denní", "size": 3},
+    {"kind": "denní", "size": 2, "weekdays": ["So", "Ne"]},
+    {"kind": "noční", "size": 2}
+  ],
+  "rules": [
+    {"rule": "one_shift_per_day"},
+    {"rule": "forbidden", "doctor": "Adam", "weeks": [2]},
+    {"rule": "forbidden", "doctor": "Barbora", "weekdays": ["Po"], "weeks": [1, 2, 3]},
+    {"rule": "forbidden", "doctor": "Cyril", "kinds": ["noční"], "weeks": [1, 2]},
+    {"rule": "count", "doctor": "David", "every_week": false, "maximum": 8},
+    {"rule": "apart", "first_doctor": "Eva", "second_doctor": "Filip", "weekdays": ["Po", "Út", "St", "Čt", "Pá"]},
+    {"rule": "consecutive_days", "doctor": "Gabriela", "maximum": 3},
+    {"rule": "count", "doctor": "Hana", "every_week": true, "minimum": 1, "kinds": ["denní"]}
+  ],
+  "preferences": {
+    "Ivan": "noční",
+    "Jana": "denní"
+  }
+}
