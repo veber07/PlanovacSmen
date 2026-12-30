@@ -4,21 +4,31 @@ from computation import Computation
 from config import ConfigError, load_problem
 from diagnosis import find_contradiction, find_obstacles
 from log import create_log_folder, read_last_log
-from presentation import format_schedule, save_schedules
+from presentation import LINE, format_schedule, save_schedules
 
 CONFIG_FOLDER = os.path.join(os.path.dirname(__file__), "..", "config")
 SHOWN_LOG_LINES = 20
-HELP = """Příkazy:
-  nacti vo1    vybere zadání config/vo1.json a vypíše jeho pravidla
-  start        zahájí výpočet
-  stav         ukáže, co dělají pracovníci
-  pauza        pozastaví výpočet
-  resume       pokračuje v pozastaveném výpočtu
-  restart      znovu načte soubor se zadáním a začne od začátku
-  vysledek 1   vypíše nalezený rozpis číslo 1
-  proc Adam 1 denní   vysvětlí, proč Adam není v prvním rozpisu první den na denní
-  denik        vypíše konec deníku z posledního výpočtu
-  konec        ukončí výpočet i program"""
+USER_STOP = "zastaveno uživatelem"
+PROMPT = "Napiš příkaz: "
+HELP = f"""{LINE}
+PLÁNOVAČ SMĚN
+{LINE}
+Jak začít:
+  1. nacti vo1       vybere zadání ze souboru config/vo1.json
+  2. start           začne hledat rozpisy
+  3. vysledek 1      ukáže první nalezený rozpis
+
+Když se počítá:
+  stav               kolik rozpisů už je a kdo co dělá
+  pauza              výpočet se zastaví a počká
+  resume             výpočet pokračuje po pauze
+  restart            znovu načte zadání a začne od začátku
+
+Další příkazy:
+  proc Adam 1 denní  proč Adam nemá první den denní službu
+  denik              co program naposledy dělal
+  pomoc              znovu ukáže tento návod
+  konec              ukončí program"""
 
 
 class Menu:
@@ -33,32 +43,38 @@ class Menu:
             "nacti": self.load, "start": self.start, "stav": self.show_status,
             "pauza": self.pause, "resume": self.resume, "restart": self.restart,
             "vysledek": self.show_schedule, "proc": self.explain,
-            "denik": self.show_log, "konec": self.close,
+            "denik": self.show_log, "pomoc": self.show_help, "konec": self.close,
         }
 
     def run(self):
         """Čte příkazy, dokud uživatel program neukončí."""
-        print(HELP)
+        self.show_help([])
         try:
             while self.is_open:
-                self.run_command(input("> ").split())
+                print(LINE)
+                self.run_command(input(PROMPT).split())
         except (KeyboardInterrupt, EOFError):
-            print("Konec")
+            print()
         finally:
             self.stop_computation()
+            print("Program je ukončený.")
 
     def run_command(self, words):
         """
-        Provede jeden příkaz, místo neznámého vypíše nápovědu.
+        Provede jeden příkaz, u neznámého poradí, co dělat.
         :param words: slova, která uživatel napsal
         """
         try:
             if len(words) > 0 and words[0] in self.commands:
                 self.commands[words[0]](words[1:])
             else:
-                print(HELP)
+                print("Tenhle příkaz neznám. Všechny příkazy ukáže: pomoc")
         except ConfigError as error:
-            print(f"Chyba: {error}")
+            print(f"POZOR: {error}")
+
+    def show_help(self, arguments):
+        """Vypíše návod."""
+        print(HELP)
 
     def current(self):
         """
@@ -79,11 +95,17 @@ class Menu:
         path = os.path.join(CONFIG_FOLDER, arguments[0] + ".json")
         problem = load_problem(path)
         self.path = path
+        print(f"Zadání {arguments[0]} je načtené.")
+        print(f"Lékaři: {', '.join(problem.doctors)}")
+        print(f"Začátek: {problem.shifts[0].weekday}, počet dní: {problem.shifts[-1].day}")
+        print(f"Kolik rozpisů hledám: {problem.limit or 'všechny'}")
+        print(f"Nejdelší čas v sekundách: {problem.timeout or 'bez omezení'}")
+        print("Pravidla:")
         for rule in problem.rules:
             print(f"- {rule}")
         for doctor in problem.preferences:
             print(f"- přání: {doctor} má raději {problem.preferences[doctor]}")
-        print("Zadání je načtené. Výpočet zahájí start, běžící výpočet nahradí restart.")
+        print("Sedí to? Napiš start. Pokud už výpočet běží, napiš restart.")
 
     def start(self, arguments):
         """Zahájí výpočet, pokud už nějaký neběží."""
@@ -101,13 +123,13 @@ class Menu:
             raise ConfigError(f"Řešení neexistuje. {reason}")
         self.stop_computation()
         self.computation = Computation(problem, create_log_folder(), self.announce_end)
+        print("Hledám rozpisy. Až skončím, napíšu to sem. Průběh ukáže: stav")
         self.computation.start()
-        print("Výpočet začal.")
 
     def stop_computation(self):
         """Ukončí výpočet a počká, až skončí všechny procesy i vlákno."""
         if self.computation is not None:
-            self.computation.stop("zastaveno uživatelem")
+            self.computation.stop(USER_STOP)
             self.computation.listener.join()
 
     def announce_end(self, computation):
@@ -117,14 +139,20 @@ class Menu:
         """
         path = save_schedules(computation.problem, computation.schedules,
                               os.path.basename(computation.log_folder))
-        print(f"\nVýpočet skončil: {computation.state}. Rozpisů: {computation.found.value}")
-        print(f"Uloženo rozpisů: {len(computation.schedules)}, soubor {path}")
+        print(f"\n{LINE}\nVÝPOČET SKONČIL: {computation.state}")
+        print(f"Nalezeno rozpisů: {computation.found.value}")
+        print(f"Uloženo rozpisů: {len(computation.schedules)}, najdeš je v souboru:\n{path}")
+        if len(computation.schedules) > 0:
+            print("První rozpis ukáže: vysledek 1")
+        if computation.stop_reason != USER_STOP:
+            print(f"{LINE}\n{PROMPT}", end="", flush=True)
 
     def show_status(self, arguments):
         """Vypíše stav výpočtu a činnost každého pracovníka."""
         computation = self.current()
-        print(f"Stav: {computation.state}, čas {computation.elapsed():.1f} s, "
-              f"rozpisů {computation.found.value}")
+        print(f"Stav: {computation.state}")
+        print(f"Čas: {computation.elapsed():.1f} s")
+        print(f"Nalezeno rozpisů: {computation.found.value}")
         for worker in computation.workers:
             print(f"{worker.name} (PID {worker.pid}): {computation.activities[worker.number]}")
 
@@ -155,7 +183,7 @@ class Menu:
         :param arguments: seznam s číslem rozpisu, bez čísla se vypíše první
         """
         schedule = self.find_schedule((arguments + ["1"])[0])
-        print(format_schedule(self.computation.problem, schedule))
+        print(f"ROZPIS {(arguments + ['1'])[0]}\n{format_schedule(self.computation.problem, schedule)}")
 
     def explain(self, arguments):
         """

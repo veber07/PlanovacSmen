@@ -1,4 +1,5 @@
 import json
+import os
 
 from rules import (AfterNightRule, ApartRule, CompanionRule, ConsecutiveDaysRule, CountRule,
                    ForbiddenRule, OneShiftPerDayRule, QualificationRule)
@@ -127,7 +128,7 @@ def load_problem(path):
         with open(path, "r", encoding="utf-8-sig") as file:
             return Problem(json.load(file))
     except FileNotFoundError:
-        raise ConfigError(f"Soubor {path} neexistuje")
+        raise ConfigError(f"Soubor {os.path.basename(path)} ve složce config není")
     except json.JSONDecodeError as error:
         raise ConfigError(f"Chyba zápisu JSON na řádku {error.lineno}")
     except KeyError as error:

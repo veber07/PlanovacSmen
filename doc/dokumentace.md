@@ -108,7 +108,7 @@ sequenceDiagram
     W->>P: rozpisy a stavy frontou messages
     U->>H: pauza
     H->>W: running.clear()
-    Note over W: čekají v running.wait()
+    Note over W: každých 0,1 s se ptají running.is_set()
     U->>H: resume
     H->>W: running.set()
     W->>P: konec
@@ -223,6 +223,7 @@ Test `test_split_work_loses_and_repeats_nothing` ověřuje, že se rozdělením 
 | 0.9 | otázka „proč ne?“ |
 | 1.0 | dokumentace |
 | 1.1 | zkrácení kódu, začátek období v libovolný den, kontrola povinných počtů |
+| 1.2 | srozumitelnější výpisy, příkaz `pomoc`, návod pro uživatele |
 
 Známá omezení:
 
