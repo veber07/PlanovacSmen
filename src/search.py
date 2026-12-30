@@ -62,15 +62,16 @@ def split_work(problem, wanted_tasks):
     return tasks
 
 
-def find_schedules(problem, start):
+def find_schedules(problem, start, can_continue=lambda: True):
     """
     Najde všechny přípustné rozpisy, které mají zadaný začátek.
     :param problem: zadání
     :param start: začátek rozpisu, prázdný seznam znamená hledat vše
+    :param can_continue: funkce volaná v každém kroku, při False hledání skončí
     :return: generátor hotových rozpisů
     """
     stack = [start]
-    while len(stack) > 0:
+    while len(stack) > 0 and can_continue():
         schedule = stack.pop()
         if len(schedule) == len(problem.shifts):
             yield schedule

@@ -1,0 +1,151 @@
+import os
+
+from computation import Computation
+from config import ConfigError, load_problem
+
+CONFIG_FOLDER = os.path.join(os.path.dirname(__file__), "..", "config")
+HELP = """Příkazy:
+  nacti vo1    vybere zadání config/vo1.json
+  start        zahájí výpočet
+  stav         ukáže, co dělají pracovníci
+  pauza        pozastaví výpočet
+  resume       pokračuje v pozastaveném výpočtu
+  restart      znovu načte soubor se zadáním a začne od začátku
+  vysledek 1   vypíše nalezený rozpis číslo 1
+  konec        ukončí výpočet i program"""
+
+
+class Menu:
+    """Ovládání programu z klávesnice."""
+
+    def __init__(self):
+        """Připraví příkazy, žádný výpočet nezahájí."""
+        self.name = None
+        self.computation = None
+        self.is_open = True
+        self.commands = {
+            "nacti": self.load,
+            "start": self.start,
+            "stav": self.show_status,
+            "pauza": self.pause,
+            "resume": self.resume,
+            "restart": self.restart,
+            "vysledek": self.show_schedule,
+            "konec": self.close,
+        }
+
+    def run(self):
+        """Čte příkazy, dokud uživatel program neukončí."""
+        print(HELP)
+        while self.is_open:
+            try:
+                words = input("> ").split()
+                if len(words) > 0 and words[0] in self.commands:
+                    self.commands[words[0]](words[1:])
+                elif len(words) > 0:
+                    print(HELP)
+            except ConfigError as error:
+                print(f"Chyba: {error}")
+            except (KeyboardInterrupt, EOFError):
+                self.close([])
+
+    def read_problem(self, name):
+        """
+        Načte zadání ze složky config.
+        :param name: název souboru bez přípony
+        :return: objekt Problem
+        """
+        if name is None:
+            raise ConfigError("Nejdřív vyber zadání, například: nacti vo1")
+        return load_problem(os.path.join(CONFIG_FOLDER, name + ".json"))
+
+    def is_computing(self):
+        """
+        Zjistí, zda je nějaký výpočet rozdělaný.
+        :return: True, pokud běží nebo je pozastavený
+        """
+        return self.computation is not None and self.computation.is_active()
+
+    def load(self, arguments):
+        """
+        Vybere a zkontroluje zadání.
+        :param arguments: seznam s názvem souboru
+        """
+        if len(arguments) != 1:
+            raise ConfigError("Napiš název zadání, například: nacti vo1")
+        self.read_problem(arguments[0])
+        self.name = arguments[0]
+        print("Zadání je v pořádku. Výpočet zahájí příkaz start nebo restart.")
+
+    def start(self, arguments):
+        """Zahájí výpočet."""
+        if self.is_computing():
+            print("Výpočet už běží. Znovu od začátku ho spustí restart.")
+        else:
+            self.begin(self.read_problem(self.name))
+
+    def restart(self, arguments):
+        """Nejdřív zkontroluje nové zadání, potom ukončí starý výpočet a začne znovu."""
+        problem = self.read_problem(self.name)
+        if self.computation is not None:
+            self.computation.stop()
+        self.begin(problem)
+
+    def begin(self, problem):
+        """
+        Vytvoří nový výpočet a spustí ho.
+        :param problem: zadání
+        """
+        self.computation = Computation(problem, self.announce_end)
+        self.computation.start()
+        print("Výpočet začal.")
+
+    def announce_end(self):
+        """Oznámí konec výpočtu, volá ji vlákno, které poslouchá procesy."""
+        print(f"\nVýpočet skončil: {self.computation.state}. Rozpisů: {self.computation.found.value}")
+
+    def show_status(self, arguments):
+        """Vypíše stav výpočtu a činnost každého pracovníka."""
+        if self.computation is None:
+            print("Zatím nebyl spuštěn žádný výpočet.")
+            return
+        print(f"Stav: {self.computation.state}")
+        print(f"Nalezeno rozpisů: {self.computation.found.value}")
+        for worker in self.computation.workers:
+            print(f"Pracovník {worker.number} (PID {worker.pid}): "
+                  f"{self.computation.activities[worker.number]}")
+
+    def pause(self, arguments):
+        """Pozastaví výpočet."""
+        if self.computation is not None and self.computation.pause():
+            print("Výpočet je pozastavený.")
+        else:
+            print("Žádný výpočet neběží.")
+
+    def resume(self, arguments):
+        """Pokračuje v pozastaveném výpočtu."""
+        if self.computation is not None and self.computation.resume():
+            print("Výpočet pokračuje.")
+        else:
+            print("Žádný výpočet není pozastavený.")
+
+    def show_schedule(self, arguments):
+        """
+        Vypíše jeden nalezený rozpis.
+        :param arguments: seznam s číslem rozpisu, bez čísla se vypíše první
+        """
+        schedules = [] if self.computation is None else self.computation.schedules
+        text = "1" if len(arguments) == 0 else arguments[0]
+        if not text.isdecimal() or not 1 <= int(text) <= len(schedules):
+            print(f"Takový rozpis není. Uložených rozpisů: {len(schedules)}")
+            return
+        schedule = schedules[int(text) - 1]
+        shifts = self.computation.problem.shifts
+        for i in range(len(shifts)):
+            print(f"{shifts[i]}: {', '.join(schedule[i])}")
+
+    def close(self, arguments):
+        """Ukončí výpočet i program."""
+        if self.computation is not None:
+            self.computation.stop()
+        self.is_open = False
