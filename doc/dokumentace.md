@@ -49,7 +49,7 @@ classDiagram
         +start()
         +pause()
         +resume()
-        +stop()
+        +stop(reason)
     }
     class Worker {
         +run()
@@ -66,7 +66,7 @@ classDiagram
 | `search.py` | hledání rozpisů a rozdělení práce |
 | `worker.py` | výpočetní proces |
 | `computation.py` | řízení procesů a sběr výsledků |
-| `diagnosis.py` | neobsaditelný den a otázka „proč ne?“ |
+| `diagnosis.py` | rozpory v zadání a otázka „proč ne?“ |
 | `presentation.py` | výpis a uložení rozpisů |
 | `log.py` | deník |
 
@@ -128,12 +128,14 @@ Práce se dělí podle začátku rozpisu. Každá úloha má jiný začátek, ta
 | `Process` | skutečně paralelní výpočet | vlákna by kvůli GIL počítala jen na jednom jádře |
 | `Queue tasks` | rozdání úloh | procesy by nevěděly, co je volné |
 | `Queue messages` | rozpisy a stavy pro hlavní proces | procesy nemají společnou paměť |
-| `Value("q")` se zámkem | počet nalezených a přesný limit | přičtení se může ztratit a limit překročit |
-| `Event running` | pauza bez zatížení procesoru | proces by se musel stále dokola ptát |
+| `Value("q")` a `Lock found_lock` | počet nalezených a přesný limit | přičtení se může ztratit a limit překročit |
+| `Event running` | pauza bez zatížení procesoru | pozastavený proces by dál zatěžoval procesor |
 | `Event stopped` | ukončení | běžící úlohu by nešlo slušně zastavit |
-| `Lock state_lock` | stav mění dvě vlákna | pauza by mohla přepsat stav právě dokončeného výpočtu |
+| `threading.Lock state_lock` | stav mění dvě vlákna | pauza by mohla přepsat stav právě dokončeného výpočtu |
 
-Pořadí v `request_stop` je důležité: nejdřív se zapne `stopped`, potom `running`. Pozastavený proces se tak probudí a hned zjistí, že má skončit. Procesy se připojují (`join`) až po vyprázdnění fronty zpráv, jinak by mohly čekat navzájem.
+Pozastavený proces se po 0,1 sekundy ptá `running.is_set()` a mezitím spí. Metoda `wait()` se nepoužívá záměrně: kdyby někdo čekající proces násilně ukončil, `set()` by na něj čekal navždy (ověřeno pokusem). Zámek počítadla je samostatný, aby šel počet číst i po pádu procesu, který zámek držel.
+
+Pořadí v metodě `stop` je důležité: nejdřív se zapne `stopped`, potom `running`. Pozastavený proces se tak probudí a hned zjistí, že má skončit. Procesy se připojují (`join`) až po vyprázdnění fronty zpráv, jinak by mohly čekat navzájem.
 
 ## 5. Rozhraní, protokoly a závislosti
 
@@ -151,7 +153,8 @@ Zadání je soubor JSON v kódování UTF-8 ve složce `config`.
 
 | Položka | Povinná | Hodnota |
 |---|---|---|
-| `days` | ano | počet dní, aspoň 1, první den je pondělí |
+| `days` | ano | počet dní, aspoň 1 |
+| `first_weekday` | ne | den v týdnu, kterým období začíná, jinak `Po` |
 | `limit` | ano | počet hledaných rozpisů, nebo `null` |
 | `timeout` | ano | nejdelší čas v sekundách bez pauz, nebo `null` |
 | `processes` | ano | počet procesů, aspoň 1, doporučený je počet jader |
@@ -169,11 +172,11 @@ Režimy: všechny rozpisy mají `limit` i `timeout` `null`, limit N má číslo 
 | `after_night` | `doctors`, `forbidden_kind` | | co nesmí být den po noční |
 | `count` | `doctor`, `every_week` | `minimum`, `maximum`, `kinds` | počet služeb každý týden (`true`), nebo za období (`false`) |
 | `consecutive_days` | `doctor`, `maximum` | | nejvíc pracovních dní za sebou |
-| `apart` | `first_doctor`, `second_doctor` | `weekdays` | nesmějí být spolu na službě |
+| `apart` | `doctors` | `weekdays` | nesmějí být spolu na službě |
 | `companion` | `doctor`, `companions` | | smí sloužit jen s někým z uvedených |
 | `qualification` | `qualification` | `minimum`, `kinds` | kolik lékařů s atestací musí být na službě |
 
-Vynechaná nepovinná položka znamená všechny dny, služby nebo týdny. Dny jsou `Po`, `Út`, `St`, `Čt`, `Pá`, `So`, `Ne`, týdny se číslují od 1.
+Vynechaná nepovinná položka znamená všechny dny, služby nebo týdny. Dny jsou `Po`, `Út`, `St`, `Čt`, `Pá`, `So`, `Ne`, týdny se číslují od 1 a začínají pondělím.
 
 ## 8. Instalace, spuštění a ovládání
 
@@ -186,14 +189,14 @@ Viz [README.md](../README.md).
 | soubor chybí nebo má chybu zápisu | vypíše se důvod a u chyby zápisu číslo řádku |
 | překlep ve jménu, dni, pravidle nebo parametru | zadání se nenačte a vypíše se neznámá hodnota |
 | chyba v novém zadání při `restart` | starý výpočet běží dál |
-| některý den nejde obsadit | výpočet se nespustí a vypíše se den |
+| některý den nejde obsadit nebo nejde splnit povinný počet služeb | výpočet se nespustí a vypíše se důvod |
 | spadne nebo je ukončen pracovník | ostatní se ukončí a výsledek je označen jako neúplný |
-| zmizí hlavní program | pracovníci to při nejbližší kontrole zjistí a skončí |
+| Ctrl+C | výpočet i program se ukončí |
 | restart počítače | po novém spuštění ukáže příkaz `denik` poslední zapsanou činnost |
 
 ## 10. Ověření, testování a validace
 
-Automatických testů je 28 a všechny prošly. Kontrolují hledání, načítání, chybná zadání, limit, časový limit, pauzu, ukončení během pauzy, násilně ukončený proces a otázku „proč ne?“.
+Automatických testů je 20 a všechny prošly. Kontrolují hledání, načítání, chybná zadání, limit, časový limit, pauzu, ukončení během pauzy, násilně ukončený proces a otázku „proč ne?“.
 
 | Situace | Výsledek | Jak byl ověřen |
 |---|---|---|
@@ -203,7 +206,7 @@ Automatických testů je 28 a všechny prošly. Kontrolují hledání, načítá
 | O4V | 1 rozpis | test zvlášť kontroluje požadavky ze zadání |
 | R5X | řešení neexistuje | v pátek zbývají 2 lékaři na 4 místa |
 
-Test `test_split_work_loses_and_repeats_nothing` ověřuje, že se rozdělením práce žádný rozpis neztratí ani nezopakuje. VT2 trvalo na 4 jádrech s jedním procesem 55 sekund a se čtyřmi 22 sekund.
+Test `test_split_work_loses_and_repeats_nothing` ověřuje, že se rozdělením práce žádný rozpis neztratí ani nezopakuje. Při měření verze 0.5 trvalo VT2 na 4 jádrech s jedním procesem 55 sekund a se čtyřmi 22 sekund.
 
 ## 11. Verze a známé problémy
 
@@ -219,11 +222,14 @@ Test `test_split_work_loses_and_repeats_nothing` ověřuje, že se rozdělením 
 | 0.8 | období více týdnů, přání, kontrola neobsaditelného dne |
 | 0.9 | otázka „proč ne?“ |
 | 1.0 | dokumentace |
+| 1.1 | zkrácení kódu, začátek období v libovolný den, kontrola povinných počtů |
 
 Známá omezení:
 
-- Kontrola před výpočtem posuzuje každý den zvlášť. Když si pravidla odporují až mezi dny, může hledání trvat velmi dlouho. Časový limit ho zastaví, ale neexistenci nedokáže.
-- Období začíná vždy pondělím a program nezná služby před jeho začátkem.
+- Kontrola před výpočtem posuzuje každý den a každého lékaře zvlášť. Když si pravidla odporují složitěji, může hledání trvat velmi dlouho. Časový limit ho zastaví, ale neexistenci nedokáže.
+- Program nezná služby před začátkem období.
+- Když někdo násilně ukončí jen hlavní proces ve Správci úloh, výpočetní procesy zůstanou běžet a musí se ukončit také.
+- Deník se po každé události předá operačnímu systému. Při výpadku proudu mohou chybět poslední řádky, které systém ještě nestihl uložit.
 - „Poslední pondělí v měsíci“ se zadává číslem týdne.
 - Při hledání s limitem dostávají přednost méně vytížení lékaři a přání. Výsledek není zaručeně nejspravedlivější možný.
 - Ukládá se nejvýš prvních 1000 rozpisů, ostatní se jen počítají.
@@ -247,4 +253,4 @@ Nepoužívají se.
 
 - **Import:** soubor JSON podle kapitoly 7.
 - **Export rozpisů:** textový soubor UTF-8 ve složce `results`. Každý rozpis má číslo, služby po dnech a počty služeb každého lékaře.
-- **Deník:** složka `logs`, pro každý výpočet podsložka a v ní soubor pro každé vlákno každého procesu. Řádek má tvar `čas | proces-vlákno | PID | událost`.
+- **Deník:** složka `logs`, pro každý výpočet podsložka a v ní soubor pro každé vlákno každého procesu. Řádek má tvar `čas | proces-vlákno | událost`.

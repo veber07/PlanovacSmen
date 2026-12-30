@@ -1,49 +1,74 @@
-from config import Problem
-from rules import CountRule
-from search import find_schedules
+from rules import CountRule, ForbiddenRule, OneShiftPerDayRule
+from search import create_teams, is_allowed
 
 
-def find_impossible_day(problem):
+def find_contradiction(problem):
     """
-    Zkusí obsadit každý den samostatně, bez ohledu na ostatní dny.
-    Počty služeb za týden nebo období se vynechají, protože jeden den je nemůže splnit.
+    Rychle hledá důvod, proč rozpis neexistuje. Nenajde úplně všechny.
     :param problem: zadání
-    :return: služba, kterou začíná neobsaditelný den, nebo None
+    :return: text důvodu, nebo None
     """
-    rules = [rule for rule in problem.rules if not isinstance(rule, CountRule)]
-    for shift in problem.shifts:
-        day_shifts = [other for other in problem.shifts if other.day == shift.day]
-        day_problem = Problem(problem.doctors, day_shifts, rules, None, None, 1, {})
-        if next(find_schedules(day_problem, []), None) is None:
-            return shift
+    for i in range(0, len(problem.shifts), 2):
+        if not is_day_possible(problem, problem.shifts[i:i + 2]):
+            return f"Nejde obsadit den {problem.shifts[i].day}, {problem.shifts[i].weekday}"
+    for rule in problem.rules:
+        if isinstance(rule, CountRule) and not is_minimum_possible(problem, rule):
+            return f"Nejde splnit: {rule}"
     return None
 
 
-def find_broken_rules(schedule, problem):
+def is_day_possible(problem, day_shifts):
     """
-    Zkontroluje celý rozpis službu po službě.
-    :param schedule: rozpis
+    Zkusí obsadit jeden den bez ohledu na ostatní dny a na počty služeb.
     :param problem: zadání
-    :return: seznam porušených pravidel
+    :param day_shifts: denní a noční služba toho dne
+    :return: True, pokud to jde
     """
-    broken_rules = []
-    for rule in problem.rules:
-        for length in range(1, len(schedule) + 1):
-            if not rule.is_met(schedule[:length], problem.shifts) and rule not in broken_rules:
-                broken_rules.append(rule)
-    return broken_rules
+    rules = [rule for rule in problem.rules if not isinstance(rule, CountRule)]
+    for day_team in create_teams(problem.doctors, day_shifts[0].size):
+        if is_allowed([day_team], day_shifts, rules):
+            for night_team in create_teams(problem.doctors, day_shifts[1].size):
+                if is_allowed([day_team, night_team], day_shifts, rules):
+                    return True
+    return False
+
+
+def is_minimum_possible(problem, count_rule):
+    """
+    Porovná povinné minimum s počtem služeb, na které lékař vůbec smí.
+    :param problem: zadání
+    :param count_rule: pravidlo o počtu služeb
+    :return: False, pokud minimum určitě splnit nejde
+    """
+    forbidden = [rule for rule in problem.rules if isinstance(rule, ForbiddenRule)]
+    has_one_per_day = len([rule for rule in problem.rules if isinstance(rule, OneShiftPerDayRule)]) > 0
+    possible = {}
+    for shift in problem.shifts:
+        period = shift.week if count_rule.every_week else "období"
+        possible.setdefault(period, set())
+        if (shift.size > 0 and shift.kind in count_rule.kinds
+                and is_allowed([[count_rule.doctor]], [shift], forbidden)):
+            possible[period].add(shift.day if has_one_per_day else shift)
+    for period in possible:
+        if len(possible[period]) < count_rule.minimum:
+            return False
+    return True
 
 
 def find_obstacles(problem, schedule, index, team):
     """
-    Zjistí, která pravidla by nově porušila změna jedné služby.
+    Zjistí, která pravidla by porušila změna jedné služby v hotovém rozpisu.
     :param problem: zadání
-    :param schedule: původní rozpis
+    :param schedule: rozpis, který žádné pravidlo neporušuje
     :param index: pořadí měněné služby
     :param team: nová skupina na této službě
-    :return: seznam pravidel, která před změnou porušená nebyla
+    :return: seznam porušených pravidel
     """
-    changed_schedule = list(schedule)
-    changed_schedule[index] = team
-    broken_before = find_broken_rules(schedule, problem)
-    return [rule for rule in find_broken_rules(changed_schedule, problem) if rule not in broken_before]
+    changed = list(schedule)
+    changed[index] = team
+    obstacles = []
+    for rule in problem.rules:
+        results = [rule.is_met(changed[:length], problem.shifts) for length in range(1, len(changed) + 1)]
+        if False in results:
+            obstacles.append(rule)
+    return obstacles

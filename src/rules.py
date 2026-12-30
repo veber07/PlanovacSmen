@@ -1,19 +1,6 @@
 from shift import KINDS, WEEKDAYS
 
 
-def have_common_doctor(first_team, second_team):
-    """
-    Zjistí, zda je některý lékař v obou skupinách.
-    :param first_team: seznam jmen
-    :param second_team: seznam jmen
-    :return: True, pokud mají skupiny společného lékaře
-    """
-    for doctor in first_team:
-        if doctor in second_team:
-            return True
-    return False
-
-
 class RuleInterface:
     """Každé pravidlo umí říct, zda je v pořádku poslední přidaná služba."""
 
@@ -40,13 +27,11 @@ class ForbiddenRule(RuleInterface):
         shift = shifts[len(schedule) - 1]
         is_forbidden = (shift.weekday in self.weekdays and shift.kind in self.kinds
                         and (self.weeks is None or shift.week in self.weeks))
-        return not (self.doctor in schedule[-1] and is_forbidden)
+        return not (is_forbidden and self.doctor in schedule[-1])
 
     def __str__(self):
-        text = f"{self.doctor} nesmí sloužit: {', '.join(self.weekdays)}, {' i '.join(self.kinds)}"
-        if self.weeks is not None:
-            text += f", jen týdny {self.weeks}"
-        return text
+        weeks = "" if self.weeks is None else f", jen týdny {self.weeks}"
+        return f"{self.doctor} nesmí: {', '.join(self.weekdays)}, {' i '.join(self.kinds)}{weeks}"
 
 
 class OneShiftPerDayRule(RuleInterface):
@@ -54,9 +39,10 @@ class OneShiftPerDayRule(RuleInterface):
 
     def is_met(self, schedule, shifts):
         last = len(schedule) - 1
-        for i in range(last):
-            if shifts[i].day == shifts[last].day and have_common_doctor(schedule[i], schedule[last]):
-                return False
+        for doctor in schedule[last]:
+            for i in range(last):
+                if shifts[i].day == shifts[last].day and doctor in schedule[i]:
+                    return False
         return True
 
     def __str__(self):
@@ -72,10 +58,9 @@ class AfterNightRule(RuleInterface):
 
     def is_met(self, schedule, shifts):
         last = len(schedule) - 1
-        if shifts[last].kind != self.forbidden_kind:
-            return True
         for i in range(last):
-            if shifts[i].kind == "noční" and shifts[i].day == shifts[last].day - 1:
+            is_after_night = shifts[i].kind == "noční" and shifts[i].day == shifts[last].day - 1
+            if is_after_night and shifts[last].kind == self.forbidden_kind:
                 for doctor in self.doctors:
                     if doctor in schedule[i] and doctor in schedule[last]:
                         return False
@@ -112,10 +97,9 @@ class CountRule(RuleInterface):
 
     def __str__(self):
         period = "každý týden" if self.every_week else "za celé období"
-        text = f"{self.doctor} musí mít {period} aspoň {self.minimum}"
-        if self.maximum is not None:
-            text += f" a nejvýš {self.maximum}"
-        return f"{text} služeb ({' i '.join(self.kinds)})"
+        maximum = "" if self.maximum is None else f", nejvýš {self.maximum}"
+        return (f"{self.doctor} má mít {period} služeb ({' i '.join(self.kinds)}): "
+                f"aspoň {self.minimum}{maximum}")
 
 
 class ConsecutiveDaysRule(RuleInterface):
@@ -126,8 +110,6 @@ class ConsecutiveDaysRule(RuleInterface):
         self.maximum = maximum
 
     def is_met(self, schedule, shifts):
-        if self.doctor not in schedule[-1]:
-            return True
         working_days = [shifts[i].day for i in range(len(schedule)) if self.doctor in schedule[i]]
         day = shifts[len(schedule) - 1].day
         days_in_row = 0
@@ -137,24 +119,22 @@ class ConsecutiveDaysRule(RuleInterface):
         return days_in_row <= self.maximum
 
     def __str__(self):
-        return f"{self.doctor} smí pracovat nejvýš {self.maximum} dny za sebou"
+        return f"{self.doctor} smí pracovat nejvýš tolik dní za sebou: {self.maximum}"
 
 
 class ApartRule(RuleInterface):
-    """Dva lékaři nesmějí být v zadané dny spolu na jedné službě."""
+    """Uvedení lékaři nesmějí být v zadané dny spolu na jedné službě."""
 
-    def __init__(self, first_doctor, second_doctor, weekdays=WEEKDAYS):
-        self.first_doctor = first_doctor
-        self.second_doctor = second_doctor
+    def __init__(self, doctors, weekdays=WEEKDAYS):
+        self.doctors = doctors
         self.weekdays = weekdays
 
     def is_met(self, schedule, shifts):
-        are_together = self.first_doctor in schedule[-1] and self.second_doctor in schedule[-1]
-        return not (are_together and shifts[len(schedule) - 1].weekday in self.weekdays)
+        present = [doctor for doctor in schedule[-1] if doctor in self.doctors]
+        return len(present) < 2 or shifts[len(schedule) - 1].weekday not in self.weekdays
 
     def __str__(self):
-        return (f"{self.first_doctor} a {self.second_doctor} nesmějí sloužit spolu: "
-                f"{', '.join(self.weekdays)}")
+        return f"Nesmějí sloužit spolu: {', '.join(self.doctors)} ({', '.join(self.weekdays)})"
 
 
 class CompanionRule(RuleInterface):
@@ -165,16 +145,15 @@ class CompanionRule(RuleInterface):
         self.companions = companions
 
     def is_met(self, schedule, shifts):
-        if self.doctor not in schedule[-1]:
-            return True
-        return have_common_doctor(self.companions, schedule[-1])
+        present = [doctor for doctor in schedule[-1] if doctor in self.companions]
+        return self.doctor not in schedule[-1] or len(present) > 0
 
     def __str__(self):
         return f"{self.doctor} smí sloužit jen s někým z: {', '.join(self.companions)}"
 
 
 class QualificationRule(RuleInterface):
-    """Na službě musí být aspoň zadaný počet lékařů s atestací."""
+    """Na obsazené službě musí být aspoň zadaný počet lékařů s atestací."""
 
     def __init__(self, qualified_doctors, minimum=1, kinds=KINDS):
         self.qualified_doctors = qualified_doctors
@@ -182,14 +161,12 @@ class QualificationRule(RuleInterface):
         self.kinds = kinds
 
     def is_met(self, schedule, shifts):
-        if len(schedule[-1]) == 0 or shifts[len(schedule) - 1].kind not in self.kinds:
+        shift = shifts[len(schedule) - 1]
+        if shift.size == 0 or shift.kind not in self.kinds:
             return True
-        count = 0
-        for doctor in schedule[-1]:
-            if doctor in self.qualified_doctors:
-                count += 1
-        return count >= self.minimum
+        present = [doctor for doctor in schedule[-1] if doctor in self.qualified_doctors]
+        return len(present) >= self.minimum
 
     def __str__(self):
-        return (f"Na službě ({' i '.join(self.kinds)}) musí být aspoň {self.minimum} z: "
+        return (f"Na každé službě ({' i '.join(self.kinds)}) aspoň {self.minimum} z: "
                 f"{', '.join(self.qualified_doctors)}")

@@ -5,33 +5,19 @@ KINDS = ("denní", "noční")
 class Shift:
     """Jedna služba, kterou musí někdo obsadit."""
 
-    def __init__(self, day, kind, size):
+    def __init__(self, day, kind, first_weekday):
         """
         Uloží, kdy služba je.
-        :param day: pořadí dne, první den je 0 a je to pondělí
+        :param day: pořadí dne, první den je 1
         :param kind: "denní" nebo "noční"
-        :param size: kolik lékařů má na službě být
+        :param first_weekday: den v týdnu, kterým období začíná
         """
+        days_from_monday = WEEKDAYS.index(first_weekday) + day - 1
         self.day = day
         self.kind = kind
-        self.size = size
-        self.weekday = WEEKDAYS[day % 7]
-        self.week = day // 7 + 1
+        self.weekday = WEEKDAYS[days_from_monday % 7]
+        self.week = days_from_monday // 7 + 1
+        self.size = 0
 
     def __str__(self):
-        return f"{self.weekday} {self.kind}"
-
-
-def create_shifts(number_of_days, staffing):
-    """
-    Vytvoří všechny služby v pořadí, jak jdou po sobě.
-    :param number_of_days: počet plánovaných dní
-    :param staffing: slovník, který pro každý druh služby a den v týdnu říká počet lékařů
-    :return: seznam služeb
-    """
-    shifts = []
-    for day in range(number_of_days):
-        for kind in KINDS:
-            weekday = WEEKDAYS[day % 7]
-            shifts.append(Shift(day, kind, staffing[kind][weekday]))
-    return shifts
+        return f"{self.weekday} (den {self.day}, týden {self.week}) {self.kind}"

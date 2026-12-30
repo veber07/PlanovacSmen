@@ -1,5 +1,6 @@
 {
   "days": 7,
+  "first_weekday": "Po",
   "limit": 10,
   "timeout": null,
   "processes": 4,
@@ -21,7 +22,7 @@
     {"rule": "qualification", "qualification": "chirurgie"},
     {"rule": "one_shift_per_day"},
     {"rule": "companion", "doctor": "David", "companions": ["Adam", "Gabriela"]},
-    {"rule": "apart", "first_doctor": "Barbora", "second_doctor": "Cyril"},
+    {"rule": "apart", "doctors": ["Barbora", "Cyril"]},
     {"rule": "forbidden", "doctor": "Eva", "weekdays": ["Út", "Čt"]},
     {"rule": "forbidden", "doctor": "Filip", "weekdays": ["So", "Ne"]},
     {"rule": "after_night", "doctors": ["Gabriela"], "forbidden_kind": "noční"},

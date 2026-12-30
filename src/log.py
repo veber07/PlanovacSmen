@@ -19,16 +19,15 @@ def create_log_folder():
 
 def write_log(folder, text):
     """
-    Zapíše událost na disk, každé vlákno každého procesu má vlastní soubor.
+    Zapíše událost, každé vlákno každého procesu má vlastní soubor.
     :param folder: složka výpočtu
     :param text: co se stalo
     """
     time = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
     author = f"{current_process().name}-{current_thread().name}"
     with open(os.path.join(folder, author + ".log"), "a", encoding="utf-8") as file:
-        file.write(f"{time} | {author} | PID {os.getpid()} | {text}\n")
+        file.write(f"{time} | {author} | {text}\n")
         file.flush()
-        os.fsync(file.fileno())
 
 
 def read_last_log():
@@ -36,11 +35,10 @@ def read_last_log():
     Spojí deníky všech procesů a vláken z posledního výpočtu.
     :return: seznam řádků seřazených podle času
     """
-    if not os.path.isdir(LOGS_FOLDER):
-        return []
-    folder = os.path.join(LOGS_FOLDER, max(os.listdir(LOGS_FOLDER)))
     lines = []
-    for name in os.listdir(folder):
-        with open(os.path.join(folder, name), "r", encoding="utf-8") as file:
-            lines += file.read().splitlines()
+    if os.path.isdir(LOGS_FOLDER):
+        folder = os.path.join(LOGS_FOLDER, max(os.listdir(LOGS_FOLDER)))
+        for name in os.listdir(folder):
+            with open(os.path.join(folder, name), "r", encoding="utf-8") as file:
+                lines += file.readlines()
     return sorted(lines)

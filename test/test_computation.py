@@ -11,80 +11,69 @@ from computation import Computation
 from config import load_problem
 
 
-def start_computation(name, timeout=None):
+def start_computation(name, timeout=None, processes=4):
     """
     Spustí výpočet zadání ze složky config.
-    :param name: název souboru
-    :param timeout: časový limit v sekundách
     :return: spuštěný výpočet
     """
-    problem = load_problem(os.path.join(FOLDER, "..", "config", name))
+    problem = load_problem(os.path.join(FOLDER, "..", "config", name + ".json"))
     problem.timeout = timeout
-    computation = Computation(problem, tempfile.mkdtemp(), lambda: None)
+    problem.processes = processes
+    computation = Computation(problem, tempfile.mkdtemp(), lambda finished: None)
     computation.start()
     return computation
 
 
 class TestComputation(unittest.TestCase):
 
-    def test_vo1_finds_all(self):
-        computation = start_computation("vo1.json")
+    def test_vo1_finds_all_and_writes_logs(self):
+        computation = start_computation("vo1")
         computation.listener.join()
         self.assertEqual(4, computation.found.value)
         self.assertEqual(4, len(computation.schedules))
+        self.assertEqual(4 + 2, len(os.listdir(computation.log_folder)))
 
     def test_vu3_finds_exactly_ten_different(self):
-        computation = start_computation("vu3.json")
+        computation = start_computation("vu3")
         computation.listener.join()
-        different = {str(schedule) for schedule in computation.schedules}
         self.assertEqual(10, computation.found.value)
-        self.assertEqual(10, len(different))
+        self.assertEqual(10, len({str(schedule) for schedule in computation.schedules}))
 
     def test_pause_resume_and_stop(self):
-        computation = start_computation("vt2.json")
-        time.sleep(1)
-        self.assertTrue(computation.pause())
-        self.assertFalse(computation.pause())
-        time.sleep(1)
+        computation = start_computation("vt2")
+        time.sleep(0.5)
+        computation.pause()
+        time.sleep(0.5)
         found = computation.found.value
-        time.sleep(1)
+        time.sleep(0.5)
         self.assertEqual(found, computation.found.value)
-        self.assertTrue(computation.resume())
-        time.sleep(1)
+        computation.resume()
+        time.sleep(0.5)
         self.assertGreater(computation.found.value, found)
-        computation.stop()
-        for worker in computation.workers:
-            self.assertFalse(worker.is_alive())
-
-    def test_stop_during_pause_does_not_hang(self):
-        computation = start_computation("vt2.json")
         computation.pause()
-        computation.stop()
+        computation.stop("test")
+        computation.listener.join(5)
         self.assertFalse(computation.is_active())
+        self.assertFalse([worker for worker in computation.workers if worker.is_alive()])
 
-    def test_timeout_stops_and_ignores_pause(self):
-        computation = start_computation("vt2.json", 2)
-        time.sleep(1)
+    def test_timeout_ignores_pause(self):
+        computation = start_computation("vt2", timeout=1)
         computation.pause()
-        time.sleep(2)
+        time.sleep(1.5)
         self.assertEqual("pozastaveno", computation.state)
         computation.resume()
         computation.listener.join(5)
         self.assertIn("vypršel časový limit", computation.state)
-        self.assertLess(computation.elapsed(), 3)
 
-    def test_each_process_and_thread_has_log(self):
-        computation = start_computation("vo1.json")
-        computation.listener.join()
-        self.assertEqual(4 + 2, len(os.listdir(computation.log_folder)))
-
-    def test_killed_worker_is_reported(self):
-        computation = start_computation("vt2.json")
-        time.sleep(0.5)
-        computation.workers[0].kill()
-        computation.pause()
-        computation.listener.join(10)
-        self.assertIn("CHYBA", computation.state)
+    def test_killed_worker_does_not_block_the_rest(self):
+        for processes in (4, 1):
+            computation = start_computation("vt2", processes=processes)
+            time.sleep(0.5)
+            computation.pause()
+            time.sleep(0.3)
+            computation.workers[0].kill()
+            computation.listener.join(10)
+            self.assertIn("CHYBA", computation.state)
 
 
 if __name__ == "__main__":

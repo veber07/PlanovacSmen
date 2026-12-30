@@ -1,5 +1,6 @@
 {
   "days": 7,
+  "first_weekday": "Po",
   "limit": null,
   "timeout": null,
   "processes": 4,
