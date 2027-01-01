@@ -1,3 +1,4 @@
+"""Autor: Martin Veber, C4a, SPŠE Ječná. Použití AI je popsané v doc/dokumentace.md."""
 import os
 from datetime import datetime
 from multiprocessing import current_process
@@ -36,7 +37,7 @@ def read_last_log():
     :return: seznam řádků seřazených podle času
     """
     lines = []
-    if os.path.isdir(LOGS_FOLDER):
+    if os.path.isdir(LOGS_FOLDER) and len(os.listdir(LOGS_FOLDER)) > 0:
         folder = os.path.join(LOGS_FOLDER, max(os.listdir(LOGS_FOLDER)))
         for name in os.listdir(folder):
             with open(os.path.join(folder, name), "r", encoding="utf-8") as file:

@@ -1,3 +1,4 @@
+"""Autor: Martin Veber, C4a, SPŠE Ječná. Použití AI je popsané v doc/dokumentace.md."""
 import os
 
 RESULTS_FOLDER = os.path.join(os.path.dirname(__file__), "..", "results")

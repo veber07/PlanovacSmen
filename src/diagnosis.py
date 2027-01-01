@@ -1,3 +1,4 @@
+"""Autor: Martin Veber, C4a, SPŠE Ječná. Použití AI je popsané v doc/dokumentace.md."""
 from rules import CountRule, ForbiddenRule, OneShiftPerDayRule
 from search import create_teams, is_allowed
 

@@ -1,3 +1,4 @@
+"""Autor: Martin Veber, C4a, SPŠE Ječná. Použití AI je popsané v doc/dokumentace.md."""
 WEEKDAYS = ("Po", "Út", "St", "Čt", "Pá", "So", "Ne")
 KINDS = ("denní", "noční")
 

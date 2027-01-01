@@ -1,3 +1,4 @@
+"""Autor: Martin Veber, C4a, SPŠE Ječná. Použití AI je popsané v doc/dokumentace.md."""
 import json
 import os
 
@@ -131,7 +132,9 @@ def load_problem(path):
         raise ConfigError(f"Soubor {os.path.basename(path)} ve složce config není")
     except json.JSONDecodeError as error:
         raise ConfigError(f"Chyba zápisu JSON na řádku {error.lineno}")
+    except UnicodeDecodeError:
+        raise ConfigError("Soubor není v kódování UTF-8, v Poznámkovém bloku dej Uložit jako a vyber UTF-8")
     except KeyError as error:
         raise ConfigError(f"V zadání chybí položka {error}")
-    except TypeError as error:
+    except (TypeError, AttributeError) as error:
         raise ConfigError(f"Špatný parametr v zadání: {error}")

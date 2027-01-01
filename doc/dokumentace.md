@@ -8,7 +8,7 @@
 | Autor | Martin Veber, třída C4a |
 | Kontakt | martinveber07@gmail.com |
 | Škola | SPŠE Ječná |
-| Datum | 30. 12. 2026 |
+| Datum | 1. 1. 2027 |
 
 Jde o školní projekt z předmětu PV. Při vývoji byl použit AI nástroj Claude, u commitů je uveden jako spoluautor.
 
@@ -139,13 +139,13 @@ Pořadí v metodě `stop` je důležité: nejdřív se zapne `stopped`, potom `r
 
 ## 5. Rozhraní, protokoly a závislosti
 
-- Vyzkoušeno na Pythonu 3.13. Program používá jen standardní knihovnu: `multiprocessing`, `threading`, `queue`, `json`, `os`, `sys`, `time`, `datetime`, `unittest`.
+- Vyzkoušeno na Pythonu 3.13. Program používá jen standardní knihovnu: `multiprocessing`, `threading`, `queue`, `json`, `os`, `sys`, `time`, `datetime`, `tempfile`, `unittest`.
 - Knihovny třetích stran, externí služby, databáze ani síť se nepoužívají.
 - Zpráva ve frontě `messages` je trojice (číslo pracovníka, druh, obsah). Druh je `rozpis`, `stav`, nebo `konec`.
 
 ## 6. Právní a licenční aspekty
 
-Autorem je Martin Veber. Projekt vznikl pro výuku na SPŠE Ječná a slouží k výuce a hodnocení, jiné použití je možné jen se souhlasem autora. Neobsahuje převzaté knihovny. Pravidla jsou modelová a nemusí odpovídat zákoníku práce, program proto není určen pro skutečný provoz. Jména lékařů jsou smyšlená.
+Autorem všech částí včetně konfigurace, testů, diagramů a skriptů je Martin Veber, podíl AI je uveden v kapitole 1. Projekt vznikl pro výuku na SPŠE Ječná a slouží k výuce a hodnocení, jiné použití je možné jen se souhlasem autora. Neobsahuje převzaté knihovny. Pravidla jsou modelová a nemusí odpovídat zákoníku práce, program proto není určen pro skutečný provoz. Jména lékařů jsou smyšlená.
 
 ## 7. Konfigurace
 
@@ -186,7 +186,7 @@ Viz [README.md](../README.md).
 
 | Situace | Chování |
 |---|---|
-| soubor chybí nebo má chybu zápisu | vypíše se důvod a u chyby zápisu číslo řádku |
+| soubor chybí, má chybu zápisu nebo jiné kódování než UTF-8 | vypíše se důvod a u chyby zápisu číslo řádku |
 | překlep ve jménu, dni, pravidle nebo parametru | zadání se nenačte a vypíše se neznámá hodnota |
 | chyba v novém zadání při `restart` | starý výpočet běží dál |
 | některý den nejde obsadit nebo nejde splnit povinný počet služeb | výpočet se nespustí a vypíše se důvod |
@@ -196,7 +196,7 @@ Viz [README.md](../README.md).
 
 ## 10. Ověření, testování a validace
 
-Automatických testů je 20 a všechny prošly. Kontrolují hledání, načítání, chybná zadání, limit, časový limit, pauzu, ukončení během pauzy, násilně ukončený proces a otázku „proč ne?“.
+Automatických testů je 21 a všechny prošly. Kontrolují hledání, načítání, chybná zadání, limit, časový limit, pauzu, ukončení během pauzy, násilně ukončený proces a otázku „proč ne?“.
 
 | Situace | Výsledek | Jak byl ověřen |
 |---|---|---|
@@ -224,6 +224,7 @@ Test `test_split_work_loses_and_repeats_nothing` ověřuje, že se rozdělením 
 | 1.0 | dokumentace |
 | 1.1 | zkrácení kódu, začátek období v libovolný den, kontrola povinných počtů |
 | 1.2 | srozumitelnější výpisy, příkaz `pomoc`, návod pro uživatele |
+| 1.3 | srozumitelná hláška u poškozeného zadání, autor v každém zdrojovém souboru |
 
 Známá omezení:
 

@@ -1,3 +1,4 @@
+"""Autor: Martin Veber, C4a, SPŠE Ječná. Použití AI je popsané v doc/dokumentace.md."""
 def create_teams(doctors, size):
     """
     Vytvoří všechny skupiny lékařů, každou jen jednou.

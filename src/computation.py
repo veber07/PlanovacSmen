@@ -1,3 +1,4 @@
+"""Autor: Martin Veber, C4a, SPŠE Ječná. Použití AI je popsané v doc/dokumentace.md."""
 import threading
 from multiprocessing import Event, Lock, Queue, Value
 from queue import Empty

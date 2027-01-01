@@ -1,5 +1,7 @@
+"""Autor: Martin Veber, C4a, SPŠE Ječná. Použití AI je popsané v doc/dokumentace.md."""
 import os
 import sys
+import tempfile
 import unittest
 
 FOLDER = os.path.dirname(__file__)
@@ -118,6 +120,14 @@ class TestConfig(unittest.TestCase):
                 create_problem(7, 1, ["Adam"], [rule])
         with self.assertRaises(ConfigError):
             load("neexistuje")
+
+    def test_damaged_files_are_reported(self):
+        path = os.path.join(tempfile.mkdtemp(), "zadani.json")
+        for content in (b"", b"[]", b'{"doctors": "\xe8"}'):
+            with open(path, "wb") as file:
+                file.write(content)
+            with self.assertRaises(ConfigError):
+                load_problem(path)
 
 
 class TestDiagnosis(unittest.TestCase):
