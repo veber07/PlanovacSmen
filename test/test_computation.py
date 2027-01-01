@@ -76,6 +76,13 @@ class TestComputation(unittest.TestCase):
             computation.listener.join(10)
             self.assertIn("CHYBA", computation.state)
 
+    def test_killed_worker_is_noticed_while_others_compute(self):
+        computation = start_computation("vt2")
+        time.sleep(0.5)
+        computation.workers[0].kill()
+        computation.listener.join(3)
+        self.assertIn("CHYBA", computation.state)
+
 
 if __name__ == "__main__":
     unittest.main()

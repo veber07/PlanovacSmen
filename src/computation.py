@@ -114,12 +114,13 @@ class Computation:
                 else:
                     working = [worker for worker in working if worker.number != number]
             except Empty:
-                alive = [worker for worker in working if worker.is_alive()]
-                if len(alive) < len(working) and self.messages.empty():
-                    self.stop("CHYBA, některý pracovník spadl")
-                    for worker in alive:
-                        worker.terminate()
-                    working = []
+                pass
+            alive = [worker for worker in working if worker.is_alive()]
+            if len(alive) < len(working) and self.messages.empty():
+                self.stop("CHYBA, některý pracovník spadl")
+                for worker in alive:
+                    worker.terminate()
+                working = []
             if self.problem.timeout is not None and self.elapsed() >= self.problem.timeout:
                 self.stop("vypršel časový limit")
         for worker in self.workers:

@@ -197,7 +197,7 @@ Viz [README.md](../README.md).
 
 ## 10. Ověření, testování a validace
 
-Automatických testů je 22 a všechny prošly. Kontrolují hledání, načítání, chybná zadání, limit, časový limit, pauzu, ukončení během pauzy, násilně ukončený proces a otázku „proč ne?“.
+Automatických testů je 23 a všechny prošly. Kontrolují hledání, načítání, chybná zadání, limit, časový limit, pauzu, ukončení během pauzy, násilně ukončený proces a otázku „proč ne?“.
 
 | Situace | Výsledek | Jak byl ověřen |
 |---|---|---|
@@ -229,6 +229,7 @@ Test `test_split_work_loses_and_repeats_nothing` ověřuje, že se rozdělením 
 | 1.4 | příkaz `navod` s postupem pro vlastní nemocnici |
 | 1.5 | v příkazech nezáleží na velikosti písmen ani na háčcích a čárkách |
 | 1.6 | jednodušší zápis dvou pravidel, text návodu v samostatném souboru |
+| 1.7 | spadlý pracovník se pozná hned, i když ostatní počítají |
 
 Známá omezení:
 
