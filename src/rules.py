@@ -39,10 +39,9 @@ class OneShiftPerDayRule(RuleInterface):
     """Nikdo nesmí mít dvě služby v jednom dni."""
 
     def is_met(self, schedule, shifts):
-        last = len(schedule) - 1
-        for doctor in schedule[last]:
-            for i in range(last):
-                if shifts[i].day == shifts[last].day and doctor in schedule[i]:
+        if shifts[len(schedule) - 1].kind == "noční":
+            for doctor in schedule[-1]:
+                if doctor in schedule[-2]:
                     return False
         return True
 
@@ -58,13 +57,12 @@ class AfterNightRule(RuleInterface):
         self.forbidden_kind = forbidden_kind
 
     def is_met(self, schedule, shifts):
-        last = len(schedule) - 1
-        for i in range(last):
-            is_after_night = shifts[i].kind == "noční" and shifts[i].day == shifts[last].day - 1
-            if is_after_night and shifts[last].kind == self.forbidden_kind:
-                for doctor in self.doctors:
-                    if doctor in schedule[i] and doctor in schedule[last]:
-                        return False
+        shift = shifts[len(schedule) - 1]
+        if shift.kind == self.forbidden_kind and shift.day > shifts[0].day:
+            last_night = schedule[-2] if shift.kind == "denní" else schedule[-3]
+            for doctor in self.doctors:
+                if doctor in last_night and doctor in schedule[-1]:
+                    return False
         return True
 
     def __str__(self):

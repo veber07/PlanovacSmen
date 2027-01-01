@@ -8,6 +8,7 @@ from log import create_log_folder, read_last_log
 from presentation import LINE, format_schedule, save_schedules
 
 CONFIG_FOLDER = os.path.join(os.path.dirname(__file__), "..", "config")
+GUIDE_PATH = os.path.join(os.path.dirname(__file__), "navod.txt")
 SHOWN_LOG_LINES = 20
 USER_STOP = "zastaveno uživatelem"
 PROMPT = "Napiš příkaz: "
@@ -33,32 +34,6 @@ Další příkazy:
   navod              jak krok za krokem zadat vlastní nemocnici
   pomoc              znovu ukáže tento přehled
   konec              ukončí program"""
-GUIDE = f"""{LINE}
-NÁVOD: VLASTNÍ NEMOCNICE
-{LINE}
-1. Ve složce config zkopíruj soubor vu3.json a přejmenuj ho na moje.json.
-2. Otevři ho v Poznámkovém bloku a změň:
-     days       počet dní
-     limit      kolik rozpisů hledat, null znamená všechny
-     timeout    nejdelší čas v sekundách, null znamená bez omezení
-     doctors    jména lékařů a jejich atestace
-     staffing   kolik lékařů má být na denní a na noční
-     rules      pravidla, mezi nimi jsou čárky, za posledním není
-3. Ulož ho a napiš sem: nacti moje
-4. Přečti si vypsaná pravidla. Když sedí, napiš: start
-5. Až výpočet skončí, napiš: vysledek 1
-Když zadání změníš během výpočtu, ulož ho a napiš: restart
-{LINE}
-Jak zapsat pravidlo:
-Adam nesmí v pondělí
-  {{"rule": "forbidden", "doctor": "Adam", "weekdays": ["Po"]}}
-Adam smí jen v noci (zakážeme mu denní)
-  {{"rule": "forbidden", "doctor": "Adam", "kinds": ["denní"]}}
-Eva smí mít nejvýš 3 služby týdně
-  {{"rule": "count", "doctor": "Eva", "every_week": true, "maximum": 3}}
-Adam a Eva nesmějí sloužit spolu
-  {{"rule": "apart", "doctors": ["Adam", "Eva"]}}
-Všechna pravidla jsou v souboru doc/dokumentace.md, kapitola 7."""
 
 
 def simplify(text):
@@ -121,7 +96,8 @@ class Menu:
 
     def show_guide(self, arguments):
         """Vypíše návod, jak zadat vlastní nemocnici."""
-        print(GUIDE)
+        with open(GUIDE_PATH, "r", encoding="utf-8") as file:
+            print(file.read())
 
     def current(self):
         """

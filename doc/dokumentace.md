@@ -60,6 +60,7 @@ classDiagram
 |---|---|
 | `main.py` | spustí ovládání |
 | `menu.py` | příkazy uživatele |
+| `navod.txt` | text, který vypíše příkaz `navod` |
 | `config.py` | načtení a kontrola zadání |
 | `shift.py` | jedna služba |
 | `rules.py` | pravidla |
@@ -227,6 +228,7 @@ Test `test_split_work_loses_and_repeats_nothing` ověřuje, že se rozdělením 
 | 1.3 | srozumitelná hláška u poškozeného zadání, autor v každém zdrojovém souboru |
 | 1.4 | příkaz `navod` s postupem pro vlastní nemocnici |
 | 1.5 | v příkazech nezáleží na velikosti písmen ani na háčcích a čárkách |
+| 1.6 | jednodušší zápis dvou pravidel, text návodu v samostatném souboru |
 
 Známá omezení:
 

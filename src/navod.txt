@@ -1,0 +1,26 @@
+------------------------------------------------------------
+NÁVOD: VLASTNÍ NEMOCNICE
+------------------------------------------------------------
+1. Ve složce config zkopíruj soubor vu3.json a přejmenuj ho na moje.json.
+2. Otevři ho v Poznámkovém bloku a změň:
+     days       počet dní
+     limit      kolik rozpisů hledat, null znamená všechny
+     timeout    nejdelší čas v sekundách, null znamená bez omezení
+     doctors    jména lékařů a jejich atestace
+     staffing   kolik lékařů má být na denní a na noční
+     rules      pravidla, mezi nimi jsou čárky, za posledním není
+3. Ulož ho a napiš sem: nacti moje
+4. Přečti si vypsaná pravidla. Když sedí, napiš: start
+5. Až výpočet skončí, napiš: vysledek 1
+Když zadání změníš během výpočtu, ulož ho a napiš: restart
+------------------------------------------------------------
+Jak zapsat pravidlo:
+Adam nesmí v pondělí
+  {"rule": "forbidden", "doctor": "Adam", "weekdays": ["Po"]}
+Adam smí jen v noci (zakážeme mu denní)
+  {"rule": "forbidden", "doctor": "Adam", "kinds": ["denní"]}
+Eva smí mít nejvýš 3 služby týdně
+  {"rule": "count", "doctor": "Eva", "every_week": true, "maximum": 3}
+Adam a Eva nesmějí sloužit spolu
+  {"rule": "apart", "doctors": ["Adam", "Eva"]}
+Všechna pravidla jsou v souboru doc/dokumentace.md, kapitola 7.
