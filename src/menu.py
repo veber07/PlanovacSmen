@@ -28,8 +28,35 @@ Když se počítá:
 Další příkazy:
   proc Adam 1 denní  proč Adam nemá první den denní službu
   denik              co program naposledy dělal
-  pomoc              znovu ukáže tento návod
+  navod              jak krok za krokem zadat vlastní nemocnici
+  pomoc              znovu ukáže tento přehled
   konec              ukončí program"""
+GUIDE = f"""{LINE}
+NÁVOD: VLASTNÍ NEMOCNICE
+{LINE}
+1. Ve složce config zkopíruj soubor vu3.json a přejmenuj ho na moje.json.
+2. Otevři ho v Poznámkovém bloku a změň:
+     days       počet dní
+     limit      kolik rozpisů hledat, null znamená všechny
+     timeout    nejdelší čas v sekundách, null znamená bez omezení
+     doctors    jména lékařů a jejich atestace
+     staffing   kolik lékařů má být na denní a na noční
+     rules      pravidla, mezi nimi jsou čárky, za posledním není
+3. Ulož ho a napiš sem: nacti moje
+4. Přečti si vypsaná pravidla. Když sedí, napiš: start
+5. Až výpočet skončí, napiš: vysledek 1
+Když zadání změníš během výpočtu, ulož ho a napiš: restart
+{LINE}
+Jak zapsat pravidlo:
+Adam nesmí v pondělí
+  {{"rule": "forbidden", "doctor": "Adam", "weekdays": ["Po"]}}
+Adam smí jen v noci (zakážeme mu denní)
+  {{"rule": "forbidden", "doctor": "Adam", "kinds": ["denní"]}}
+Eva smí mít nejvýš 3 služby týdně
+  {{"rule": "count", "doctor": "Eva", "every_week": true, "maximum": 3}}
+Adam a Eva nesmějí sloužit spolu
+  {{"rule": "apart", "doctors": ["Adam", "Eva"]}}
+Všechna pravidla jsou v souboru doc/dokumentace.md, kapitola 7."""
 
 
 class Menu:
@@ -44,7 +71,8 @@ class Menu:
             "nacti": self.load, "start": self.start, "stav": self.show_status,
             "pauza": self.pause, "resume": self.resume, "restart": self.restart,
             "vysledek": self.show_schedule, "proc": self.explain,
-            "denik": self.show_log, "pomoc": self.show_help, "konec": self.close,
+            "denik": self.show_log, "navod": self.show_guide,
+            "pomoc": self.show_help, "konec": self.close,
         }
 
     def run(self):
@@ -74,8 +102,12 @@ class Menu:
             print(f"POZOR: {error}")
 
     def show_help(self, arguments):
-        """Vypíše návod."""
+        """Vypíše přehled příkazů."""
         print(HELP)
+
+    def show_guide(self, arguments):
+        """Vypíše návod, jak zadat vlastní nemocnici."""
+        print(GUIDE)
 
     def current(self):
         """

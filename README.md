@@ -55,7 +55,8 @@ Připravená zadání jsou `vo1`, `vt2`, `vu3`, `o4v` a `r5x`. Poslední z nich 
 | `vysledek 1` | ukáže rozpis číslo 1 |
 | `proc Adam 1 denní` | vysvětlí, proč Adam nemá první den denní službu |
 | `denik` | ukáže, co program naposledy dělal |
-| `pomoc` | znovu ukáže návod |
+| `navod` | ukáže, jak krok za krokem zadat vlastní nemocnici |
+| `pomoc` | znovu ukáže přehled příkazů |
 | `konec` | ukončí program |
 
 Příkazy můžeš psát i během výpočtu.
@@ -63,6 +64,8 @@ Příkazy můžeš psát i během výpočtu.
 ---
 
 ## 4. Vlastní nemocnice
+
+Stejný postup ti přímo v programu ukáže příkaz `navod`.
 
 1. Ve složce `config` zkopíruj soubor `vu3.json` a přejmenuj ho, třeba na `moje.json`.
 2. Otevři ho v Poznámkovém bloku, změň lékaře a pravidla a ulož ho.

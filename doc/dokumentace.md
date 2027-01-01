@@ -225,6 +225,7 @@ Test `test_split_work_loses_and_repeats_nothing` ověřuje, že se rozdělením 
 | 1.1 | zkrácení kódu, začátek období v libovolný den, kontrola povinných počtů |
 | 1.2 | srozumitelnější výpisy, příkaz `pomoc`, návod pro uživatele |
 | 1.3 | srozumitelná hláška u poškozeného zadání, autor v každém zdrojovém souboru |
+| 1.4 | příkaz `navod` s postupem pro vlastní nemocnici |
 
 Známá omezení:
 
