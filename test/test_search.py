@@ -9,6 +9,7 @@ sys.path.append(os.path.join(FOLDER, "..", "src"))
 
 from config import ConfigError, Problem, load_problem
 from diagnosis import find_contradiction, find_obstacles
+from menu import simplify
 from search import create_teams, find_schedules, split_work
 
 ONE_PER_DAY = {"rule": "one_shift_per_day"}
@@ -128,6 +129,13 @@ class TestConfig(unittest.TestCase):
                 file.write(content)
             with self.assertRaises(ConfigError):
                 load_problem(path)
+
+
+class TestMenu(unittest.TestCase):
+
+    def test_case_and_accents_do_not_matter(self):
+        for text in ("noční", "nocni", "nocní", "NOČNÍ", "Nočni"):
+            self.assertEqual("nocni", simplify(text))
 
 
 class TestDiagnosis(unittest.TestCase):

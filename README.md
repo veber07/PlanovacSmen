@@ -59,7 +59,9 @@ Připravená zadání jsou `vo1`, `vt2`, `vu3`, `o4v` a `r5x`. Poslední z nich 
 | `pomoc` | znovu ukáže přehled příkazů |
 | `konec` | ukončí program |
 
-Příkazy můžeš psát i během výpočtu.
+Příkazy můžeš psát i během výpočtu. Na velikosti písmen, háčcích a čárkách v příkazech,
+jménech lékařů a službách nezáleží, `proc adam 1 nocni` funguje stejně jako `proc Adam 1 noční`.
+V názvu a uvnitř souboru se zadáním piš všechno přesně.
 
 ---
 

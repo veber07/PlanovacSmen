@@ -11,6 +11,8 @@ CONFIG_FOLDER = os.path.join(os.path.dirname(__file__), "..", "config")
 SHOWN_LOG_LINES = 20
 USER_STOP = "zastaveno uživatelem"
 PROMPT = "Napiš příkaz: "
+ACCENTED = "áčďéěíňóřšťúůýž"
+PLAIN = "acdeeinorstuuyz"
 HELP = f"""{LINE}
 PLÁNOVAČ SMĚN
 {LINE}
@@ -59,6 +61,18 @@ Adam a Eva nesmějí sloužit spolu
 Všechna pravidla jsou v souboru doc/dokumentace.md, kapitola 7."""
 
 
+def simplify(text):
+    """
+    Převede text na malá písmena bez háčků a čárek, aby šlo psát noční i NOCNI.
+    :param text: text od uživatele nebo ze zadání
+    :return: zjednodušený text
+    """
+    text = text.lower()
+    for i in range(len(ACCENTED)):
+        text = text.replace(ACCENTED[i], PLAIN[i])
+    return text
+
+
 class Menu:
     """Ovládání programu z klávesnice."""
 
@@ -94,8 +108,8 @@ class Menu:
         :param words: slova, která uživatel napsal
         """
         try:
-            if len(words) > 0 and words[0] in self.commands:
-                self.commands[words[0]](words[1:])
+            if len(words) > 0 and simplify(words[0]) in self.commands:
+                self.commands[simplify(words[0])](words[1:])
             else:
                 print("Tenhle příkaz neznám. Všechny příkazy ukáže: pomoc")
         except ConfigError as error:
@@ -225,11 +239,13 @@ class Menu:
         """
         schedule = self.find_schedule("1")
         problem = self.computation.problem
-        names = [f"{shift.day} {shift.kind}" for shift in problem.shifts]
-        if " ".join(arguments[1:]) not in names or arguments[0] not in problem.doctors:
+        names = [simplify(name) for name in problem.doctors]
+        shifts = [simplify(f"{shift.day} {shift.kind}") for shift in problem.shifts]
+        wanted_shift = simplify(" ".join(arguments[1:]))
+        if wanted_shift not in shifts or simplify(arguments[0]) not in names:
             raise ConfigError("Zadej lékaře, den a službu, například: proc Adam 1 denní")
-        doctor = arguments[0]
-        index = names.index(" ".join(arguments[1:]))
+        doctor = list(problem.doctors)[names.index(simplify(arguments[0]))]
+        index = shifts.index(wanted_shift)
         if doctor in schedule[index]:
             print(f"{doctor} na této službě je.")
             return
